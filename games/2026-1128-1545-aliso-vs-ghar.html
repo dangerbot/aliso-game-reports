@@ -1,0 +1,894 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=860">
+<title>Game Report</title>
+<style>
+  :root{ color-scheme: light; }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body.dark{
+    --page:#0a101b; --bg:#0d1420; --panel:#151d2c; --panel2:#1b2536;
+    --line:#26324a; --ink:#eef2f8; --muted:#93a1b8; --muted2:#6b7994;
+    --teal:#2dd4bf; --teal-ink:#04211d; --gold:#e0a53a; --gold-ink:#231704;
+    --grid:#26324a; --axis:#48566f; --empty:#111a28; --barback:#26324a;
+    --shade:rgba(45,212,191,.12); --shadow:0 12px 40px rgba(0,0,0,.25);
+    --tealarea:rgba(45,212,191,.22); --goldarea:rgba(224,165,58,.16);
+  }
+  body.light{
+    --page:#eef1f5; --bg:#ffffff; --panel:#ffffff; --panel2:#f5f7fa;
+    --line:#bcc5d1; --ink:#0e1621; --muted:#2f3a48; --muted2:#48525f;
+    --teal:#0c7f73; --teal-ink:#ffffff; --gold:#a86c15; --gold-ink:#ffffff;
+    --grid:#d6dce4; --axis:#8b95a3; --empty:#e8ecf1; --barback:#dde3ea;
+    --shade:rgba(12,127,115,.13); --shadow:0 8px 26px rgba(30,45,70,.12);
+    --tealarea:rgba(12,127,115,.15); --goldarea:rgba(168,108,21,.15);
+  }
+  body{background:var(--page);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;padding:18px;display:flex;flex-direction:column;align-items:center;gap:20px}
+  .sheet{width:820px;background:var(--bg);color:var(--ink);border-radius:18px;overflow:hidden;box-shadow:var(--shadow)}
+  .pad{padding:18px 26px}
+  .muted{color:var(--muted)} .muted2{color:var(--muted2)}
+  .teal{color:var(--teal)} .gold{color:var(--gold)}
+  .topbar{display:flex;gap:10px;justify-content:center;align-self:center;flex-wrap:wrap;margin-bottom:2px}
+  .topbtn{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:24px;padding:12px 22px;font-size:15px;font-weight:800;cursor:pointer;box-shadow:var(--shadow);text-decoration:none;display:inline-block;font-family:inherit}
+  .topbtn:hover{border-color:var(--teal)}
+  body.export .topbar{display:none}
+  .head{background:linear-gradient(135deg,color-mix(in srgb,var(--teal) 22%,transparent),transparent 55%),var(--bg);border-bottom:1px solid var(--line);padding:20px 26px}
+  .title{font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:700}
+  .gameinfo{font-size:12px;color:var(--muted);font-weight:600;margin-top:6px}
+  .score-row{display:flex;align-items:center;justify-content:space-between;margin-top:12px}
+  .team{flex:1}
+  .team .name{font-size:15px;font-weight:800;letter-spacing:.04em}
+  .team .sub{font-size:11px;color:var(--muted2);margin-top:2px}
+  .team.away{text-align:right}
+  .pts{font-size:56px;font-weight:800;line-height:1}
+  .home .pts{color:var(--teal)} .away .pts{color:var(--gold)}
+  .mid{text-align:center;padding:0 18px}
+  .mid .vs{font-size:11px;letter-spacing:.2em;color:var(--muted2);font-weight:700}
+  .mid .result{margin-top:6px;font-size:12px;font-weight:700;color:var(--rc);background:color-mix(in srgb,var(--rc) 16%,transparent);border:1px solid color-mix(in srgb,var(--rc) 40%,transparent);border-radius:20px;padding:4px 12px;display:inline-block}
+  h2.sec{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted2);font-weight:700;margin:16px 0 10px}
+  .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:11px 14px}
+  .card .lbl{font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted2);font-weight:700}
+  .card .vals{display:flex;align-items:baseline;justify-content:space-between;margin-top:7px}
+  .card .v{font-size:22px;font-weight:800}
+  .card .v.t{color:var(--teal)} .card .v.g{color:var(--gold)}
+  .card .cap{font-size:10.5px;color:var(--muted);margin-top:6px;line-height:1.35}
+  .bar{height:7px;border-radius:4px;background:var(--gold);margin-top:8px;overflow:hidden;display:flex}
+  .bar > span{display:block;height:100%;background:var(--teal)}
+  table{width:100%;border-collapse:collapse;font-size:12.5px}
+  th,td{padding:5.5px 6px;text-align:center;border-bottom:1px solid var(--line)}
+  th{font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted2);font-weight:700}
+  td.lab{text-align:left;color:var(--muted);font-weight:600}
+  tr.home td{color:var(--teal)} tr.away td{color:var(--gold)}
+  tr.home td.lab,tr.away td.lab{color:var(--muted)}
+  .winq{background:var(--shade);border-radius:4px}
+  tr.divide td{border-top:2px solid var(--line)}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:stretch}
+  .panelbox{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+  .legend{display:flex;gap:16px;font-size:11px;color:var(--muted);margin-top:4px;flex-wrap:wrap}
+  .legend i{width:10px;height:10px;border-radius:50%;display:inline-block;margin-right:5px;vertical-align:middle}
+  .courtcard{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+  .courthd{font-size:12px;font-weight:800;letter-spacing:.03em;margin-bottom:4px;display:flex;justify-content:space-between;align-items:baseline}
+  .courthd .muted2{font-weight:600;font-size:10.5px}
+  .courtsvg{text-align:center}
+  .courtsvg svg{width:100%;max-width:270px;height:auto;display:inline-block}
+  .donuts{display:flex;justify-content:space-between;gap:8px;margin-top:6px}
+  .donut{text-align:center;flex:1}
+  .donut .qh{font-size:10px;color:var(--muted2);font-weight:700;letter-spacing:.08em;margin-bottom:4px}
+  .donut .pc{font-size:10px;margin-top:4px;font-weight:700}
+  .convrow{display:flex;justify-content:space-between;gap:10px;margin-top:8px;align-items:flex-end}
+  .convq{flex:1;text-align:center}
+  .convtrack{height:78px;display:flex;align-items:flex-end;justify-content:center;gap:5px}
+  .convbar{width:16px;border-radius:4px 4px 0 0;position:relative;display:flex;justify-content:center}
+  .convbar span{position:absolute;top:-14px;font-size:9.5px;font-weight:800}
+  .convbar.h{background:var(--teal)} .convbar.h span{color:var(--teal)}
+  .convbar.a{background:var(--gold)} .convbar.a span{color:var(--gold)}
+  .convq .qh{font-size:10px;color:var(--muted2);font-weight:700;margin-top:6px}
+  .foot{border-top:1px solid var(--line);padding:13px 26px;display:flex;justify-content:space-between;font-size:10.5px;color:var(--muted2)}
+  .flow-intro{font-size:12.5px;line-height:1.5;color:var(--muted);margin-bottom:4px}
+  .qblock{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:9px 14px;margin-bottom:8px}
+  .qbhead{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px}
+  .qbhead .ql{font-size:13px;font-weight:800;letter-spacing:.04em}
+  .qbhead .qs{font-size:11px;color:var(--muted2);font-weight:600}
+  .qdiff{font-size:10px;color:var(--muted2);font-weight:600;margin-top:2px}
+  .qdiff b{font-size:12px;margin-left:2px}
+  .lanes{display:flex;align-items:center;gap:8px}
+  .lanetag{width:44px;flex:none;font-size:10px;font-weight:800;letter-spacing:.06em;color:var(--muted2)}
+  .lanetag .h{color:var(--teal)} .lanetag .a{color:var(--gold)}
+  .lanewrap{flex:1;display:flex;flex-direction:column;gap:3px;overflow:hidden}
+  .lane{display:flex;gap:3px}
+  .cell{width:17px;height:17px;flex:none;border-radius:4px;background:var(--empty);display:flex;align-items:center;justify-content:center;font-size:10.5px;font-weight:800;line-height:1}
+  .cell.score.h{background:var(--teal);color:var(--teal-ink)}
+  .cell.score.a{background:var(--gold);color:var(--gold-ink)}
+  .cell.miss.h{background:transparent;border:1.5px solid color-mix(in srgb,var(--teal) 55%,transparent);color:color-mix(in srgb,var(--teal) 80%,var(--muted))}
+  .cell.miss.a{background:transparent;border:1.5px solid color-mix(in srgb,var(--gold) 55%,transparent);color:color-mix(in srgb,var(--gold) 80%,var(--muted))}
+  .cell.ev{background:color-mix(in srgb,var(--empty) 55%,transparent);font-size:9.5px}
+  .cell.ev.h{color:color-mix(in srgb,var(--teal) 78%,var(--muted))}
+  .cell.ev.a{color:color-mix(in srgb,var(--gold) 78%,var(--muted))}
+  .qbfoot{display:flex;justify-content:space-between;font-size:10px;color:var(--muted2);margin-top:7px}
+  .lgcell{display:inline-flex;width:17px;height:17px;border-radius:4px;align-items:center;justify-content:center;font-size:10.5px;font-weight:800;vertical-align:middle;margin-right:5px}
+  .lgcell.lgev{background:color-mix(in srgb,var(--empty) 55%,transparent);color:var(--muted);border:1px solid var(--line)}
+  body.light .head{background:var(--bg)}
+  body.light .card,body.light .panelbox,body.light .courtcard,body.light .qblock{border-color:#b4bdc9}
+  body.light .title{color:#39424f}
+  body.light .cap{color:#3a4553;font-size:11px}
+  body.light table{font-size:14px}
+  body.light th,body.light td{padding:5px 6px}
+  body.light th{color:#455060}
+  body.light td.lab{color:#28323f}
+  body.light td.muted2,body.light .muted2{color:#313c4a}
+  body.light tbody td{font-weight:600}
+  body.light .cell{border:1px solid #cbd3dc;font-size:11px}
+  body.light .cell.ev{background:#e7ebf1}
+  body.light .cell.ev.h{color:var(--teal)}
+  body.light .cell.ev.a{color:var(--gold)}
+  body.light .lgcell.lgev{background:#e7ebf1;color:#39434f;border-color:#c3ccd6}
+  body.light .qbfoot,body.light .flow-intro,body.light .legend,body.light .foot{color:#3a4553}
+  @media print{
+    body{background:#fff;padding:0;gap:0}
+    .topbar{display:none}
+    .sheet{box-shadow:none;border-radius:0;page-break-after:always;transform-origin:top left}
+    .sheet:last-child{page-break-after:auto}
+    @page{size:Letter portrait;margin:8mm}
+  }
+</style>
+</head>
+<body class="dark" style="--rc:var(--teal)">
+<div class="topbar">
+  <a class="topbtn" href="https://aliso-varsity-game-reports.vercel.app/">&#9664;&nbsp; All Games</a>
+  <button id="toggle" class="topbtn">&#9728; Light mode</button>
+  <button id="copyraw" class="topbtn">&#9112; Copy Raw Data</button>
+</div>
+<script type="text/plain" id="rawevents"># Game: Aliso vs Ghar
+# Date: Saturday, November 28, 2026
+# Time: 3:45 PM
+# Venue: Foothill High School
+# Home team: Aliso (HOME in the log)
+# Away team: Ghar (AWAY in the log)
+# Format: game-clock M:SS, TEAM, event
+0:00,HOME,Sub In (Josh)
+0:00,HOME,Sub In (Will)
+0:00,HOME,Sub In (Collin)
+0:00,HOME,Sub In (Miles)
+0:00,HOME,Sub In (Xia)
+0:29,HOME,Missed 2
+0:30,AWAY,Def Reb
+0:51,AWAY,Missed 3
+0:52,HOME,Def Reb
+1:05,HOME,+2 (Xia)
+1:47,AWAY,Missed 2
+1:48,HOME,Def Reb
+1:58,HOME,Missed 2
+1:59,AWAY,Def Reb
+2:07,AWAY,Missed 3
+2:08,HOME,Def Reb
+2:22,HOME,TO (forced)
+2:23,AWAY,+2
+2:29,HOME,Off Foul
+2:58,AWAY,TO (forced)
+3:04,HOME,Missed 2
+3:05,HOME,Off Reb
+3:14,HOME,Missed 3
+3:15,AWAY,Def Reb
+3:33,AWAY,Missed 2
+3:34,HOME,Def Reb
+3:58,HOME,Missed 2
+3:59,AWAY,Def Reb
+4:07,AWAY,TO (forced)
+4:10,HOME,+2 (Miles)
+4:41,AWAY,TO (unforced)
+4:55,HOME,+2 (Xia)
+5:07,HOME,Sub Out (Josh)
+5:07,HOME,Sub In (Mavric)
+5:20,AWAY,Missed 2
+5:20,HOME,Def Reb
+5:32,HOME,+2 (Will)
+5:49,AWAY,TO (unforced)
+6:04,HOME,Missed 3
+6:05,AWAY,Def Reb
+6:10,AWAY,+2
+6:34,HOME,+2 (Will)
+6:49,AWAY,TO (unforced)
+6:49,HOME,Sub Out (Collin)
+6:49,HOME,Sub In (Nash)
+7:09,HOME,Missed 3
+7:10,AWAY,Def Reb
+7:18,HOME,Foul
+7:18,AWAY,FT Made
+7:18,HOME,Sub Out (Will)
+7:18,HOME,Sub In (Collin)
+7:18,AWAY,FT Miss
+7:18,HOME,Def Reb
+7:37,HOME,Missed 3
+7:37,AWAY,Def Reb
+7:42,AWAY,+2
+7:54,HOME,TO (unforced)
+8:05,AWAY,Period Q2
+8:20,AWAY,Missed 2
+8:21,HOME,Def Reb
+8:35,HOME,TO (unforced)
+8:44,AWAY,TO (unforced)
+9:00,HOME,+2 (Xia)
+9:21,HOME,Sub Out (Xia)
+9:21,HOME,Sub Out (Miles)
+9:21,HOME,Sub In (Josh)
+9:21,HOME,Sub In (Will)
+9:30,AWAY,TO (forced)
+9:42,HOME,TO (unforced)
+10:00,AWAY,+2
+10:20,HOME,+2 (Will)
+10:31,AWAY,Missed 3
+10:32,HOME,Def Reb
+10:36,HOME,+2 (Mavric)
+10:48,AWAY,TO (unforced)
+11:06,HOME,Missed 3
+11:06,HOME,Off Reb
+11:08,HOME,+2 (Will, 2nd chance)
+11:11,HOME,Sub Out (Mavric)
+11:11,HOME,Sub In (Miles)
+11:11,HOME,Sub Out (Nash)
+11:11,HOME,Sub In (Nash)
+11:11,HOME,Sub Out (Nash)
+11:11,HOME,Sub In (Cooper)
+11:14,AWAY,TO (unforced)
+11:32,HOME,Missed 3
+11:33,AWAY,Def Reb
+11:57,AWAY,Missed 2
+11:58,HOME,Def Reb
+12:07,HOME,TO (unforced)
+12:14,AWAY,TO (forced)
+12:19,HOME,+2 (Will)
+12:45,AWAY,TO (forced)
+12:47,HOME,+2 (Collin)
+13:08,HOME,Foul
+13:08,AWAY,FT Made
+13:08,HOME,Sub Out (Cooper)
+13:08,HOME,Sub Out (Josh)
+13:08,HOME,Sub In (Xia)
+13:08,HOME,Sub In (Mavric)
+13:08,AWAY,FT Made
+13:39,HOME,+3 (Mavric)
+14:01,AWAY,+2
+14:24,HOME,+3 (Collin)
+15:01,AWAY,+3
+15:28,HOME,Missed 3
+15:29,AWAY,Def Reb
+15:32,AWAY,+2
+15:32,HOME,Foul
+15:44,HOME,+2 (Miles)
+16:00,AWAY,Period Q3
+16:00,HOME,Sub Out (Mavric)
+16:00,HOME,Sub Out (Xia)
+16:00,HOME,Sub Out (Miles)
+16:00,HOME,Sub Out (Will)
+16:00,HOME,Sub Out (Collin)
+16:00,HOME,Sub In (Collin)
+16:00,HOME,Sub In (Miles)
+16:00,HOME,Sub In (Josh)
+16:00,HOME,Sub In (Xia)
+16:00,HOME,Sub In (Will)
+16:17,AWAY,+3
+16:44,HOME,+2 (Will)
+17:15,AWAY,Missed 3
+17:15,HOME,Def Reb
+17:31,HOME,TO (unforced)
+17:47,AWAY,TO (unforced)
+17:54,HOME,+2 (Miles)
+18:34,AWAY,Missed 2
+18:35,HOME,Def Reb
+18:38,HOME,+2
+18:38,AWAY,Foul
+18:38,HOME,FT Made (Will)
+18:54,HOME,Foul
+18:54,AWAY,FT Made
+18:54,AWAY,FT Made
+19:10,HOME,Missed 2
+19:10,HOME,Off Reb
+19:37,HOME,+3 (Collin, 2nd chance)
+19:57,AWAY,Missed 2
+19:58,HOME,Def Reb
+20:10,HOME,Missed 2
+20:11,AWAY,Def Reb
+20:15,AWAY,+2
+20:34,AWAY,Foul
+20:34,HOME,Sub Out (Josh)
+20:34,HOME,Sub In (Mavric)
+20:34,HOME,Sub In (Nash)
+20:34,HOME,Sub Out (Will)
+20:47,HOME,+2 (Xia)
+21:05,AWAY,+3
+21:15,HOME,+2 (Mavric)
+21:24,AWAY,+2
+21:36,HOME,TO (unforced)
+21:40,AWAY,TO (forced)
+21:42,HOME,+2 (Collin)
+22:12,AWAY,Missed 3
+22:14,AWAY,Off Reb
+22:15,AWAY,Missed 2
+22:16,HOME,Def Reb
+22:20,HOME,Missed 2
+22:21,AWAY,Def Reb
+22:25,HOME,Foul
+22:25,AWAY,FT Made
+22:25,HOME,Sub Out (Collin)
+22:25,HOME,Sub In (Cooper)
+22:25,AWAY,FT Made
+22:40,HOME,Missed 2
+22:41,AWAY,Def Reb
+22:48,AWAY,+2
+22:48,HOME,Foul
+22:48,AWAY,FT Made
+22:56,HOME,+3 (Nash)
+23:06,HOME,Foul
+23:06,AWAY,FT Made
+23:06,AWAY,FT Made
+23:27,AWAY,Foul
+23:27,HOME,FT Made (Xia)
+23:27,HOME,FT Miss (Xia)
+23:27,HOME,Off Reb
+23:27,HOME,Sub Out (Cooper)
+23:27,HOME,Sub In (Josh)
+23:27,HOME,Sub Out (Nash)
+23:27,HOME,Sub In (Collin)
+23:59,HOME,Missed 2
+23:59,HOME,Off Reb
+24:03,HOME,Period Q4
+24:33,HOME,+2 (Mavric, 2nd chance)
+25:06,AWAY,+3
+25:32,HOME,+2 (Miles)
+25:41,HOME,Foul
+25:41,AWAY,FT Miss
+25:41,AWAY,FT Made
+26:13,HOME,+2 (Collin)
+26:33,AWAY,Missed 2
+26:33,HOME,Def Reb
+26:48,AWAY,Foul
+26:48,HOME,Sub Out (Mavric)
+26:48,HOME,Sub In (Will)
+26:52,HOME,+2 (Will)
+27:19,AWAY,Missed 3
+27:20,HOME,Def Reb
+27:47,HOME,TO (unforced)
+27:47,HOME,Foul
+27:59,AWAY,+3
+28:16,AWAY,Foul
+28:52,HOME,Missed 3
+28:52,AWAY,Def Reb
+28:58,AWAY,TO (unforced)
+29:31,HOME,Missed 2
+29:32,AWAY,Def Reb
+29:37,AWAY,+2
+29:52,AWAY,Foul
+29:52,HOME,FT Made (Miles)
+29:52,HOME,Sub Out (Josh)
+29:52,HOME,Sub In (Mavric)
+29:52,HOME,FT Made (Miles)
+30:02,AWAY,TO (unforced)
+30:29,HOME,Missed 2
+30:30,AWAY,Def Reb
+30:50,AWAY,Missed 3
+30:51,HOME,Def Reb
+31:00,HOME,Missed 2
+31:00,AWAY,Def Reb
+31:08,AWAY,Missed 3
+31:08,HOME,Def Reb
+31:26,HOME,TO (unforced)
+31:30,AWAY,+3
+31:45,AWAY,Foul
+31:47,AWAY,Foul
+31:47,AWAY,Foul
+31:47,HOME,FT Made (Miles)
+31:47,HOME,FT Made (Miles)
+31:54,AWAY,+3</script>
+
+<div class="sheet">
+  <div class="head">
+    <div class="title">Game Report &nbsp;&middot;&nbsp; Full Game <span class="muted2">(4 quarters &middot; 31:54)</span></div>
+    <div class="gameinfo">Saturday, November 28, 2026 &nbsp;·&nbsp; 3:45 PM &nbsp;·&nbsp; Foothill High School</div>
+    <div class="score-row">
+      <div class="team home"><div class="name teal">Aliso</div><div class="sub">Home</div><div class="pts">62</div></div>
+      <div class="mid"><div class="vs">FINAL</div><div class="result">Won by 10</div></div>
+      <div class="team away"><div class="name gold">Ghar</div><div class="sub">Away</div><div class="pts">52</div></div>
+    </div>
+  </div>
+
+  <div class="pad" style="padding-top:16px;padding-bottom:4px">
+    <h2 class="sec" style="margin-top:0">Team Totals</h2>
+    <div class="grid">
+      <div class="card"><div class="lbl">Field Goal %</div><div class="vals" style="margin-top:12px"><span class="v t">57%</span><span class="v g">50%</span></div><div class="cap" style="margin-top:14px">Aliso 26-of-46 &nbsp;·&nbsp; Ghar 17-of-34</div></div>
+      <div class="card"><div class="lbl">Conversion <span style="text-transform:none;letter-spacing:0;color:var(--muted2);font-weight:600">(made / poss.)</span></div><div class="vals" style="margin-top:12px"><span class="v t">52%</span><span class="v g">43%</span></div><div class="cap" style="margin-top:14px">Aliso 28 of 54 poss &nbsp;·&nbsp; Ghar 23 of 54 poss</div></div>
+      <div class="card"><div class="lbl">Time of Possession</div><div class="vals"><span class="v t">48%</span><span class="v g">52%</span></div><div class="bar"><span style="width:48%"></span></div><div class="cap">Aliso 15:19 &nbsp;·&nbsp; Ghar 16:35 &nbsp;<span class="muted2">(of 31:54)</span></div></div>
+      <div class="card"><div class="lbl">Turnovers</div><div class="vals"><span class="v t">10</span><span class="v g">15</span></div><div class="cap" style="margin-top:11px">Unforced (errors) &nbsp; <b class="teal">9</b> &middot; <b class="gold">9</b></div><div class="cap" style="margin-top:3px">Forced by defense &nbsp; <b class="teal">1</b> &middot; <b class="gold">6</b></div></div>
+      <div class="card"><div class="lbl">Off. Reb / 2nd-Chance Pts</div><div class="vals"><span class="v t">5 <span style="font-size:12px;color:var(--muted)">/ 7</span></span><span class="v g">1 <span style="font-size:12px;color:var(--muted)">/ 0</span></span></div><div class="bar"><span style="width:83%"></span></div><div class="cap">2nd-chance pts = points scored after an offensive rebound</div></div>
+      <div class="card"><div class="lbl">Longest Scoring Run</div><div class="vals"><span class="v t">10&ndash;0</span><span class="v g">5&ndash;0</span></div><div class="bar"><span style="width:67%"></span></div><div class="cap">Best uninterrupted run by each team</div></div></div>
+  </div>
+
+  <div class="pad" style="padding-top:12px;padding-bottom:4px">
+    <h2 class="sec" style="margin-top:0">Shooting by Zone &mdash; Shot Chart</h2>
+    <div class="two">
+      <div class="courtcard">
+        <div class="courthd"><span class="teal">Aliso</span><span class="muted2">Field Goals 26 / 46 &nbsp;&middot;&nbsp; 57%</span></div>
+        <div class="courtsvg" id="court-HOME"></div>
+      </div>
+      <div class="courtcard">
+        <div class="courthd"><span class="gold">Ghar</span><span class="muted2">Field Goals 17 / 34 &nbsp;&middot;&nbsp; 50%</span></div>
+        <div class="courtsvg" id="court-AWAY"></div>
+      </div>
+    </div>
+    <div class="muted2" style="font-size:10px;margin-top:6px">Each zone shows makes and points; free throws and overall field goals include attempts and shooting&nbsp;%. (If per-team 3-point attempts are provided, 2PT/3PT show attempts and % too.)</div>
+  </div>
+
+  <div class="pad" style="padding-top:12px;padding-bottom:4px">
+    <h2 class="sec" style="margin-top:0">Momentum &mdash; Score Margin</h2>
+    <div class="panelbox">
+      <svg id="momentum" viewBox="0 0 760 190" width="100%"></svg>
+      <div class="legend" style="justify-content:space-between;margin-top:2px">
+        <span><span class="teal" style="font-weight:800">&#9650; Above the line = Aliso ahead</span></span>
+        <span><span class="gold" style="font-weight:800">&#9660; Below the line = Aliso trailing</span></span>
+        <span class="muted2" id="momnote"></span>
+      </div>
+    </div>
+  </div>
+
+  <div class="foot"><span>Generated from live event log &nbsp;&middot;&nbsp; 185 tracked events</span><span>Hoop Rhythm Tracker &nbsp;&middot;&nbsp; Page 1 of 3</span></div>
+</div>
+
+<div class="sheet">
+  <div class="head" style="padding-bottom:16px">
+    <div class="title">Quarter Detail &amp; Possession Flow</div>
+    <div class="gameinfo">Aliso vs. Ghar &nbsp;·&nbsp; Saturday, November 28, 2026 &nbsp;·&nbsp; Foothill High School</div>
+    <div class="flow-intro" style="margin-top:6px">Full quarter-by-quarter breakdown, then every possession in order.</div>
+  </div>
+
+  <div class="pad" style="padding-top:14px;padding-bottom:2px">
+    <div class="two">
+      <div class="panelbox">
+        <h2 class="sec" style="margin-top:0">Possession Time by Quarter</h2>
+        <div class="donuts" id="donuts"></div>
+        <div class="legend" style="justify-content:center;margin-top:8px"><span><i style="background:var(--teal)"></i>Aliso</span><span><i style="background:var(--gold)"></i>Ghar</span></div>
+      </div>
+      <div class="panelbox">
+        <h2 class="sec" style="margin-top:0">Conversion by Quarter <span class="muted2" style="font-weight:600;text-transform:none;letter-spacing:0">(scoring poss / total)</span></h2>
+        <div class="convrow" id="conv"></div>
+        <div class="legend" style="justify-content:center;margin-top:6px"><span><i style="background:var(--teal)"></i>Aliso</span><span><i style="background:var(--gold)"></i>Ghar</span></div>
+        <div class="cap" style="text-align:center;margin-top:8px">Conversion = possessions that ended in a score &divide; total possessions. 100% would mean every possession resulted in a score.</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="pad" style="padding-top:12px;padding-bottom:6px">
+    <h2 class="sec" style="margin-top:0">Quarter by Quarter</h2>
+    <div class="panelbox" style="padding:4px 14px">
+      <table>
+        <thead><tr><th style="text-align:left">&nbsp;</th><th>Q1</th><th>Q2</th><th>Q3</th><th>Q4</th><th>Final</th></tr></thead>
+        <tbody>
+          <tr class="home"><td class="lab">Aliso points</td><td class="winq">10</td><td class="winq">20</td><td class="winq">20</td><td>12</td><td><b>62</b></td></tr>
+          <tr class="away"><td class="lab">Ghar points</td><td>7</td><td>11</td><td>19</td><td class="winq">15</td><td><b>52</b></td></tr>
+          <tr class="divide"><td class="lab">Field-goal pts (2s)</td><td class="muted2">10&ndash;6</td><td class="muted2">14&ndash;6</td><td class="muted2">12&ndash;6</td><td class="muted2">8&ndash;2</td><td class="muted2">44&ndash;20</td></tr>
+          <tr><td class="lab">Three-point pts</td><td class="muted2">0&ndash;0</td><td class="muted2">6&ndash;3</td><td class="muted2">6&ndash;6</td><td class="muted2">0&ndash;12</td><td class="muted2"><b class="teal">12</b>&ndash;21</td></tr>
+          <tr><td class="lab">Free-throw pts</td><td class="muted2">0&ndash;1</td><td class="muted2">0&ndash;2</td><td class="muted2">2&ndash;7</td><td class="muted2">4&ndash;1</td><td class="muted2">6&ndash;11</td></tr>
+          <tr class="divide"><td class="lab">Running score</td><td class="muted2">10&ndash;7</td><td class="muted2">30&ndash;18</td><td class="muted2">50&ndash;37</td><td class="muted2">62&ndash;52</td><td class="muted2">&mdash;</td></tr>
+          <tr><td class="lab">Poss. time (H&ndash;A)</td><td class="muted2">47&ndash;53</td><td class="muted2">37&ndash;63</td><td class="muted2">45&ndash;55</td><td class="muted2">63&ndash;37</td><td class="muted2">48&ndash;52</td></tr>
+          <tr><td class="lab">Aliso forced TOs</td><td class="muted2">2</td><td class="teal"><b>3</b></td><td class="muted2">1</td><td class="muted2">0</td><td class="muted2">6</td></tr>
+          <tr><td class="lab">Aliso off. rebounds</td><td class="muted2">1</td><td class="muted2">1</td><td class="teal"><b>3</b></td><td class="muted2">0</td><td class="muted2">5</td></tr></tbody>
+      </table>
+    </div>
+    <div class="muted2" style="font-size:10px;margin-top:5px">Point rows shown Aliso&ndash;Ghar. Shaded = quarter won.</div>
+  </div>
+
+  <div class="pad" style="padding-top:10px">
+    <h2 class="sec" style="margin-top:0">Possession Flow &mdash; By Quarter</h2>
+    <div class="flow-intro">
+      Every possession in order, left to right &mdash; <b class="teal">Aliso on top</b>, <b class="gold">Ghar on the bottom</b>. How each possession ended:
+    </div>
+    <div class="legend" style="margin-top:8px;gap:14px">
+      <span><span class="lgcell" style="background:var(--teal);color:var(--teal-ink)">2</span> Points scored (2 &middot; 3 &middot; and-1)</span>
+      <span><span class="lgcell" style="border:1.5px solid var(--teal);color:var(--teal)">X</span> Missed shot</span>
+      <span><span class="lgcell lgev">T</span> Turnover (forced/unforced)</span>
+      <span><span class="lgcell lgev">F</span> Offensive foul</span>
+      <span><span class="lgcell lgev">J</span> Jump-ball change</span>
+    </div>
+    <div id="flow" style="margin-top:10px"></div>
+  </div>
+
+  <div class="foot"><span>108 possessions &nbsp;&middot;&nbsp; Aliso 54 &nbsp;&middot;&nbsp; Ghar 54</span><span>Hoop Rhythm Tracker &nbsp;&middot;&nbsp; Page 2 of 3</span></div>
+</div>
+
+
+<div class="sheet">
+  <div class="head" style="padding:18px 26px">
+    <div class="title">Player Impact &mdash; Who Was On the Floor</div>
+    <div class="gameinfo">Aliso vs. Ghar &nbsp;&middot;&nbsp; Saturday, November 28, 2026 &nbsp;&middot;&nbsp; Foothill High School</div>
+    <div class="gameinfo" style="margin-top:2px">Floor time from sub events; net = Aliso points minus Ghar points while that player was in.</div>
+  </div>
+
+  <div class="pad" style="padding-top:14px;padding-bottom:4px">
+    <h2 class="sec" style="margin-top:0">Floor Time &mdash; When Each Player Was In</h2>
+    <div class="panelbox"><svg viewBox="0 0 760 238" width="100%"><line x1="222.2" y1="14" x2="222.2" y2="232" stroke="var(--grid)" stroke-width="1" stroke-dasharray="3 4"/><line x1="381.0" y1="14" x2="381.0" y2="232" stroke="var(--grid)" stroke-width="1" stroke-dasharray="3 4"/><line x1="542.5" y1="14" x2="542.5" y2="232" stroke="var(--grid)" stroke-width="1" stroke-dasharray="3 4"/><text x="141.1" y="10" fill="var(--axis)" font-size="9" text-anchor="middle" font-weight="700">Q1</text><text x="301.6" y="10" fill="var(--axis)" font-size="9" text-anchor="middle" font-weight="700">Q2</text><text x="461.8" y="10" fill="var(--axis)" font-size="9" text-anchor="middle" font-weight="700">Q3</text><text x="621.3" y="10" fill="var(--axis)" font-size="9" text-anchor="middle" font-weight="700">Q4</text><text x="710" y="10" fill="var(--axis)" font-size="9" font-weight="700" text-anchor="start">TOTAL</text><text x="52" y="35" fill="var(--ink)" font-size="11" font-weight="700" text-anchor="end">Josh</text><text x="52" y="61" fill="var(--ink)" font-size="11" font-weight="700" text-anchor="end">Collin</text><text x="52" y="87" fill="var(--ink)" font-size="11" font-weight="700" text-anchor="end">Will</text><text x="52" y="113" fill="var(--ink)" font-size="11" font-weight="700" text-anchor="end">Miles</text><text x="52" y="139" fill="var(--ink)" font-size="11" font-weight="700" text-anchor="end">Xia</text><text x="52" y="165" fill="var(--ink)" font-size="11" font-weight="700" text-anchor="end">Mavric</text><text x="52" y="191" fill="var(--ink)" font-size="11" font-weight="700" text-anchor="end">Nash</text><text x="52" y="217" fill="var(--ink)" font-size="11" font-weight="700" text-anchor="end">Cooper</text><rect x="60.0" y="26" width="102.7" height="14" rx="4" fill="var(--teal)" opacity="0.75"/><text x="111.3" y="36.5" fill="var(--teal-ink)" font-size="9" font-weight="800" text-anchor="middle">5:07</text><rect x="247.6" y="26" width="75.9" height="14" rx="4" fill="var(--teal)" opacity="0.75"/><text x="285.5" y="36.5" fill="var(--teal-ink)" font-size="9" font-weight="800" text-anchor="middle">3:47</text><rect x="381.0" y="26" width="91.6" height="14" rx="4" fill="var(--teal)" opacity="0.75"/><text x="426.8" y="36.5" fill="var(--teal-ink)" font-size="9" font-weight="800" text-anchor="middle">4:34</text><rect x="530.5" y="26" width="128.7" height="14" rx="4" fill="var(--teal)" opacity="0.75"/><text x="594.8" y="36.5" fill="var(--teal-ink)" font-size="9" font-weight="800" text-anchor="middle">6:25</text><text x="710" y="36.5" fill="var(--teal)" font-size="10.5" font-weight="800" text-anchor="start">19:53</text><rect x="60.0" y="52" width="136.8" height="14" rx="4" fill="var(--teal)" opacity="0.75"/><text x="128.4" y="62.5" fill="var(--teal-ink)" font-size="9" font-weight="800" text-anchor="middle">6:49</text><rect x="206.5" y="52" width="174.5" height="14" rx="4" fill="var(--teal)" opacity="0.75"/><text x="293.7" y="62.5" fill="var(--teal-ink)" font-size="9" font-weight="800" text-anchor="middle">8:42</text><rect x="381.0" y="52" width="128.7" height="14" rx="4" fill="var(--teal)" opacity="0.75"/><text x="445.4" y="62.5" fill="var(--teal-ink)" font-size="9" font-weight="800" text-anchor="middle">6:25</text><rect x="530.5" y="52" width="169.5" height="14" rx="4" fill="var(--teal)" opacity="0.75"/><text x="615.2" y="62.5" fill="var(--teal-ink)" font-size="9" font-weight="800" text-anchor="middle">8:27</text><text x="710" y="62.5" fill="var(--teal)" font-size="10.5" font-weight="800" text-anchor="start">30:23</text><rect x="60.0" y="78" width="146.5" height="14" rx="4" fill="var(--teal)" opacity="0.75"/><text x="133.2" y="88.5" fill="var(--teal-ink)" font-size="9" font-weight="800" text-anchor="middle">7:18</text><rect x="247.6" y="78" width="133.4" height="14" rx="4" fill="var(--teal)" opacity="0.75"/><text x="314.3" y="88.5" fill="var(--teal-ink)" font-size="9" font-weight="800" text-anchor="middle">6:39</text><rect x="381.0" y="78" width="91.6" height="14" rx="4" fill="var(--teal)" opacity="0.75"/><text x="426.8" y="88.5" fill="var(--teal-ink)" font-size="9" font-weight="800" text-anchor="middle">4:34</text><rect x="597.7" y="78" width="102.3" height="14" rx="4" fill="var(--teal)" opacity="0.75"/><text x="648.8" y="88.5" fill="var(--teal-ink)" font-size="9" font-weight="800" text-anchor="middle">5:06</text><text x="710" y="88.5" fill="var(--teal)" font-size="10.5" font-weight="800" text-anchor="start">23:37</text><rect x="60.0" y="104" width="187.6" height="14" rx="4" fill="var(--teal)" opacity="0.75"/><text x="153.8" y="114.5" fill="var(--teal-ink)" font-size="9" font-weight="800" text-anchor="middle">9:21</text><rect x="284.4" y="104" width="96.6" height="14" rx="4" fill="var(--teal)" opacity="0.75"/><text x="332.7" y="114.5" fill="var(--teal-ink)" font-size="9" font-weight="800" text-anchor="middle">4:49</text><rect x="381.0" y="104" width="319.0" height="14" rx="4" fill="var(--teal)" opacity="0.75"/><text x="540.5" y="114.5" fill="var(--teal-ink)" font-size="9" font-weight="800" text-anchor="middle">15:54</text><text x="710" y="114.5" fill="var(--teal)" font-size="10.5" font-weight="800" text-anchor="start">30:04</text><rect x="60.0" y="130" width="187.6" height="14" rx="4" fill="var(--teal)" opacity="0.75"/><text x="153.8" y="140.5" fill="var(--teal-ink)" font-size="9" font-weight="800" text-anchor="middle">9:21</text><rect x="323.5" y="130" width="57.5" height="14" rx="4" fill="var(--teal)" opacity="0.75"/><text x="352.2" y="140.5" fill="var(--teal-ink)" font-size="9" font-weight="800" text-anchor="middle">2:52</text><rect x="381.0" y="130" width="319.0" height="14" rx="4" fill="var(--teal)" opacity="0.75"/><text x="540.5" y="140.5" fill="var(--teal-ink)" font-size="9" font-weight="800" text-anchor="middle">15:54</text><text x="710" y="140.5" fill="var(--teal)" font-size="10.5" font-weight="800" text-anchor="start">28:07</text><rect x="162.7" y="156" width="121.7" height="14" rx="4" fill="var(--teal)" opacity="0.75"/><text x="223.5" y="166.5" fill="var(--teal-ink)" font-size="9" font-weight="800" text-anchor="middle">6:04</text><rect x="323.5" y="156" width="57.5" height="14" rx="4" fill="var(--teal)" opacity="0.75"/><text x="352.2" y="166.5" fill="var(--teal-ink)" font-size="9" font-weight="800" text-anchor="middle">2:52</text><rect x="472.6" y="156" width="125.1" height="14" rx="4" fill="var(--teal)" opacity="0.75"/><text x="535.2" y="166.5" fill="var(--teal-ink)" font-size="9" font-weight="800" text-anchor="middle">6:14</text><rect x="659.2" y="156" width="40.8" height="14" rx="4" fill="var(--teal)" opacity="0.75"/><text x="679.6" y="166.5" fill="var(--teal-ink)" font-size="9" font-weight="800" text-anchor="middle">2:02</text><text x="710" y="166.5" fill="var(--teal)" font-size="10.5" font-weight="800" text-anchor="start">17:12</text><rect x="196.8" y="182" width="87.6" height="14" rx="4" fill="var(--teal)" opacity="0.75"/><text x="240.6" y="192.5" fill="var(--teal-ink)" font-size="9" font-weight="800" text-anchor="middle">4:22</text><rect x="284.4" y="182" width="2.0" height="14" rx="4" fill="var(--teal)" opacity="0.75"/><rect x="472.6" y="182" width="57.8" height="14" rx="4" fill="var(--teal)" opacity="0.75"/><text x="501.5" y="192.5" fill="var(--teal-ink)" font-size="9" font-weight="800" text-anchor="middle">2:53</text><text x="710" y="192.5" fill="var(--teal)" font-size="10.5" font-weight="800" text-anchor="start">7:15</text><rect x="284.4" y="208" width="39.1" height="14" rx="4" fill="var(--teal)" opacity="0.75"/><text x="303.9" y="218.5" fill="var(--teal-ink)" font-size="9" font-weight="800" text-anchor="middle">1:57</text><rect x="509.7" y="208" width="20.7" height="14" rx="4" fill="var(--teal)" opacity="0.75"/><text x="710" y="218.5" fill="var(--teal)" font-size="10.5" font-weight="800" text-anchor="start">2:59</text></svg></div>
+  </div>
+
+  <div class="pad" style="padding-top:12px;padding-bottom:6px">
+    <h2 class="sec" style="margin-top:0">Impact While On the Floor</h2>
+    <table>
+      <thead>
+        <tr>
+          <th style="border-bottom:none"></th><th style="border-bottom:none"></th>
+          <th style="border-bottom:none"></th>
+          <th colspan="2" style="border-bottom:none;padding:0"><div style="border-bottom:1.5px solid var(--axis);margin:0 10px;padding-bottom:4px;text-align:center">Possessions</div></th>
+          <th colspan="2" style="border-bottom:none;padding:0"><div style="border-bottom:1.5px solid var(--axis);margin:0 10px;padding-bottom:4px;text-align:center">Points</div></th>
+          <th style="border-bottom:none"></th><th style="border-bottom:none"></th>
+        </tr>
+        <tr><th style="text-align:left">Player</th><th>Minutes</th><th>Pts</th><th class="teal">Off</th><th class="gold">Def</th><th class="teal">Home</th><th class="gold">Away</th><th>Net (+/&ndash;)</th><th>Poss Win&nbsp;%</th></tr>
+      </thead>
+      <tbody><tr><td class="lab" style="text-align:left;font-weight:800">Josh</td><td>19:53</td><td><b>&mdash;</b></td><td>30</td><td>30</td><td><b class="teal">35</b></td><td><b class="gold">20</b></td><td><b class="teal">+15</b></td><td><b class="teal">62%</b></td></tr><tr><td class="lab" style="text-align:left;font-weight:800">Collin</td><td>30:23</td><td><b>12</b></td><td>51</td><td>50</td><td><b class="teal">59</b></td><td><b class="gold">45</b></td><td><b class="teal">+14</b></td><td><b class="teal">56%</b></td></tr><tr><td class="lab" style="text-align:left;font-weight:800">Will</td><td>23:37</td><td><b>15</b></td><td>40</td><td>40</td><td><b class="teal">44</b></td><td><b class="gold">33</b></td><td><b class="teal">+11</b></td><td><b class="teal">58%</b></td></tr><tr><td class="lab" style="text-align:left;font-weight:800">Miles</td><td>30:04</td><td><b>12</b></td><td>50</td><td>50</td><td><b class="teal">56</b></td><td><b class="gold">50</b></td><td><b class="teal">+6</b></td><td><b class="teal">53%</b></td></tr><tr><td class="lab" style="text-align:left;font-weight:800">Xia</td><td>28:07</td><td><b>9</b></td><td>46</td><td>46</td><td><b class="teal">52</b></td><td><b class="gold">50</b></td><td><b class="teal">+2</b></td><td><b class="teal">51%</b></td></tr><tr><td class="lab" style="text-align:left;font-weight:800">Mavric</td><td>17:12</td><td><b>9</b></td><td>31</td><td>31</td><td><b class="teal">40</b></td><td><b class="gold">38</b></td><td><b class="teal">+2</b></td><td><b class="teal">52%</b></td></tr><tr><td class="lab" style="text-align:left;font-weight:800">Nash</td><td>7:15</td><td><b>3</b></td><td>16</td><td>16</td><td><b class="teal">17</b></td><td><b class="gold">17</b></td><td><b class="teal">0</b></td><td><b class="teal">50%</b></td></tr><tr><td class="lab" style="text-align:left;font-weight:800">Cooper</td><td>2:59</td><td><b>&mdash;</b></td><td>6</td><td>7</td><td><b class="teal">7</b></td><td><b class="gold">7</b></td><td><b class="teal">0</b></td><td><b class="teal">54%</b></td></tr></tbody>
+    </table>
+    <div class="muted2" style="font-size:10px;margin-top:8px">All columns count only what happened while the player was on the floor. Pts = points scored by that player (60 of 62 tagged; 2 team points logged without a scorer). Poss Win&nbsp;% = (Aliso scoring possessions + defensive stops) &divide; total possessions &mdash; the share of possessions that went Aliso&#39;s way, normalized for playing time; 50% is break-even. Net counts all team scoring while on the floor &mdash; it measures lineups, not individual scoring. One game is a small sample. Scoreboard corrections excluded.</div>
+  </div>
+
+  <div class="pad" style="padding-top:12px;padding-bottom:6px">
+    <h2 class="sec" style="margin-top:0">Net Score Margin While On the Floor &mdash; By Player</h2>
+    <div class="muted2" style="font-size:10px;margin-bottom:2px">Shaded bands = on the floor. The line moves only while the player is in; flat stretches are bench time.</div>
+    
+      <div style="margin-top:10px">
+        <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:2px">
+          <span style="font-size:12px;font-weight:800">Josh</span>
+          <span style="font-size:12px;font-weight:800"><span class="teal">35</span><span class="muted2">&ndash;</span><span class="gold">20</span>&nbsp;&nbsp;<span class="teal">net +15</span></span>
+        </div>
+        <div class="panelbox" style="padding:6px 8px">
+        <svg viewBox="0 0 760 96" width="100%">
+          <clipPath id="pc93273a"><rect x="0" y="0" width="760" height="45.0"/></clipPath>
+          <clipPath id="pc93273b"><rect x="0" y="45.0" width="760" height="51.0"/></clipPath>
+          <rect x="44.0" y="8" width="113.2" height="74" fill="var(--shade)"/><rect x="250.9" y="8" width="83.7" height="74" fill="var(--shade)"/><rect x="398.1" y="8" width="101.1" height="74" fill="var(--shade)"/><rect x="563.0" y="8" width="142.0" height="74" fill="var(--shade)"/><line x1="222.9" y1="8" x2="222.9" y2="82" stroke="var(--grid)" stroke-dasharray="2 3"/><line x1="398.1" y1="8" x2="398.1" y2="82" stroke="var(--grid)" stroke-dasharray="2 3"/><line x1="576.3" y1="8" x2="576.3" y2="82" stroke="var(--grid)" stroke-dasharray="2 3"/>
+          <line x1="44" y1="45.0" x2="750" y2="45.0" stroke="var(--axis)" stroke-width="1"/>
+          <text x="38" y="12.0" fill="var(--muted2)" font-size="9" text-anchor="end">+20</text>
+          <text x="38" y="48.0" fill="var(--muted2)" font-size="9" text-anchor="end">0</text>
+          <text x="38" y="84.0" fill="var(--muted2)" font-size="9" text-anchor="end">-20</text>
+          <path d="M 44.0 45.0 L 68.0 45.0 L 68.0 41.3 L 96.7 41.3 L 96.7 45.0 L 136.2 45.0 L 136.2 41.3 L 152.8 41.3 L 152.8 37.6 L 265.3 37.6 L 265.3 41.3 L 272.7 41.3 L 272.7 37.6 L 278.6 37.6 L 278.6 33.9 L 290.4 33.9 L 290.4 30.2 L 316.6 30.2 L 316.6 26.5 L 326.9 26.5 L 326.9 22.8 L 404.4 22.8 L 404.4 28.4 L 414.3 28.4 L 414.3 24.6 L 440.2 24.6 L 440.2 21.0 L 456.4 21.0 L 456.4 17.2 L 456.4 17.2 L 456.4 15.4 L 462.3 15.4 L 462.3 17.2 L 462.3 17.2 L 462.3 19.1 L 478.1 19.1 L 478.1 13.5 L 492.2 13.5 L 492.2 17.2 L 563.0 17.2 L 563.0 15.4 L 587.3 15.4 L 587.3 11.7 L 599.5 11.7 L 599.5 17.2 L 609.1 17.2 L 609.1 13.5 L 612.4 13.5 L 612.4 15.4 L 624.2 15.4 L 624.2 11.7 L 638.6 11.7 L 638.6 8.0 L 663.3 8.0 L 663.3 13.5 L 699.5 13.5 L 699.5 17.2 L 750.0 17.2 L 750.0 45.0 Z" fill="var(--tealarea)" clip-path="url(#pc93273a)"/>
+          <path d="M 44.0 45.0 L 68.0 45.0 L 68.0 41.3 L 96.7 41.3 L 96.7 45.0 L 136.2 45.0 L 136.2 41.3 L 152.8 41.3 L 152.8 37.6 L 265.3 37.6 L 265.3 41.3 L 272.7 41.3 L 272.7 37.6 L 278.6 37.6 L 278.6 33.9 L 290.4 33.9 L 290.4 30.2 L 316.6 30.2 L 316.6 26.5 L 326.9 26.5 L 326.9 22.8 L 404.4 22.8 L 404.4 28.4 L 414.3 28.4 L 414.3 24.6 L 440.2 24.6 L 440.2 21.0 L 456.4 21.0 L 456.4 17.2 L 456.4 17.2 L 456.4 15.4 L 462.3 15.4 L 462.3 17.2 L 462.3 17.2 L 462.3 19.1 L 478.1 19.1 L 478.1 13.5 L 492.2 13.5 L 492.2 17.2 L 563.0 17.2 L 563.0 15.4 L 587.3 15.4 L 587.3 11.7 L 599.5 11.7 L 599.5 17.2 L 609.1 17.2 L 609.1 13.5 L 612.4 13.5 L 612.4 15.4 L 624.2 15.4 L 624.2 11.7 L 638.6 11.7 L 638.6 8.0 L 663.3 8.0 L 663.3 13.5 L 699.5 13.5 L 699.5 17.2 L 750.0 17.2 L 750.0 45.0 Z" fill="var(--goldarea)" clip-path="url(#pc93273b)"/>
+          <path d="M 44.0 45.0 L 68.0 45.0 L 68.0 41.3 L 96.7 41.3 L 96.7 45.0 L 136.2 45.0 L 136.2 41.3 L 152.8 41.3 L 152.8 37.6 L 265.3 37.6 L 265.3 41.3 L 272.7 41.3 L 272.7 37.6 L 278.6 37.6 L 278.6 33.9 L 290.4 33.9 L 290.4 30.2 L 316.6 30.2 L 316.6 26.5 L 326.9 26.5 L 326.9 22.8 L 404.4 22.8 L 404.4 28.4 L 414.3 28.4 L 414.3 24.6 L 440.2 24.6 L 440.2 21.0 L 456.4 21.0 L 456.4 17.2 L 456.4 17.2 L 456.4 15.4 L 462.3 15.4 L 462.3 17.2 L 462.3 17.2 L 462.3 19.1 L 478.1 19.1 L 478.1 13.5 L 492.2 13.5 L 492.2 17.2 L 563.0 17.2 L 563.0 15.4 L 587.3 15.4 L 587.3 11.7 L 599.5 11.7 L 599.5 17.2 L 609.1 17.2 L 609.1 13.5 L 612.4 13.5 L 612.4 15.4 L 624.2 15.4 L 624.2 11.7 L 638.6 11.7 L 638.6 8.0 L 663.3 8.0 L 663.3 13.5 L 699.5 13.5 L 699.5 17.2 L 750.0 17.2" fill="none" stroke="var(--ink)" stroke-width="1.6"/>
+          <text x="154.2" y="17" fill="var(--teal)" font-size="9.5" font-weight="800" text-anchor="end">+4</text><text x="331.7" y="17" fill="var(--teal)" font-size="9.5" font-weight="800" text-anchor="end">+12</text><text x="496.2" y="17" fill="var(--teal)" font-size="9.5" font-weight="800" text-anchor="end">+15</text><text x="702.0" y="17" fill="var(--teal)" font-size="9.5" font-weight="800" text-anchor="end">+15</text>
+        </svg>
+        </div>
+      </div>
+      <div style="margin-top:10px">
+        <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:2px">
+          <span style="font-size:12px;font-weight:800">Collin</span>
+          <span style="font-size:12px;font-weight:800"><span class="teal">59</span><span class="muted2">&ndash;</span><span class="gold">45</span>&nbsp;&nbsp;<span class="teal">net +14</span></span>
+        </div>
+        <div class="panelbox" style="padding:6px 8px">
+        <svg viewBox="0 0 760 96" width="100%">
+          <clipPath id="pc2545a"><rect x="0" y="0" width="760" height="45.0"/></clipPath>
+          <clipPath id="pc2545b"><rect x="0" y="45.0" width="760" height="51.0"/></clipPath>
+          <rect x="44.0" y="8" width="150.9" height="74" fill="var(--shade)"/><rect x="205.6" y="8" width="192.5" height="74" fill="var(--shade)"/><rect x="398.1" y="8" width="142.0" height="74" fill="var(--shade)"/><rect x="563.0" y="8" width="187.0" height="74" fill="var(--shade)"/><line x1="222.9" y1="8" x2="222.9" y2="82" stroke="var(--grid)" stroke-dasharray="2 3"/><line x1="398.1" y1="8" x2="398.1" y2="82" stroke="var(--grid)" stroke-dasharray="2 3"/><line x1="576.3" y1="8" x2="576.3" y2="82" stroke="var(--grid)" stroke-dasharray="2 3"/>
+          <line x1="44" y1="45.0" x2="750" y2="45.0" stroke="var(--axis)" stroke-width="1"/>
+          <text x="38" y="12.0" fill="var(--muted2)" font-size="9" text-anchor="end">+21</text>
+          <text x="38" y="48.0" fill="var(--muted2)" font-size="9" text-anchor="end">0</text>
+          <text x="38" y="84.0" fill="var(--muted2)" font-size="9" text-anchor="end">-21</text>
+          <path d="M 44.0 45.0 L 68.0 45.0 L 68.0 41.5 L 96.7 41.5 L 96.7 45.0 L 136.2 45.0 L 136.2 41.5 L 152.8 41.5 L 152.8 38.0 L 166.5 38.0 L 166.5 34.4 L 180.5 34.4 L 180.5 38.0 L 189.3 38.0 L 189.3 34.4 L 205.6 34.4 L 205.6 36.2 L 214.4 36.2 L 214.4 39.7 L 243.2 39.7 L 243.2 36.2 L 265.3 36.2 L 265.3 39.7 L 272.7 39.7 L 272.7 36.2 L 278.6 36.2 L 278.6 32.7 L 290.4 32.7 L 290.4 29.1 L 316.6 29.1 L 316.6 25.6 L 326.9 25.6 L 326.9 22.1 L 334.7 22.1 L 334.7 23.9 L 334.7 23.9 L 334.7 25.6 L 346.1 25.6 L 346.1 20.3 L 354.2 20.3 L 354.2 23.9 L 362.7 23.9 L 362.7 18.6 L 376.3 18.6 L 376.3 23.9 L 387.8 23.9 L 387.8 27.4 L 392.2 27.4 L 392.2 23.9 L 404.4 23.9 L 404.4 29.1 L 414.3 29.1 L 414.3 25.6 L 440.2 25.6 L 440.2 22.1 L 456.4 22.1 L 456.4 18.6 L 456.4 18.6 L 456.4 16.8 L 462.3 16.8 L 462.3 18.6 L 462.3 18.6 L 462.3 20.3 L 478.1 20.3 L 478.1 15.0 L 492.2 15.0 L 492.2 18.6 L 504.0 18.6 L 504.0 15.0 L 510.6 15.0 L 510.6 20.3 L 514.3 20.3 L 514.3 16.8 L 517.6 16.8 L 517.6 20.3 L 524.3 20.3 L 524.3 16.8 L 563.0 16.8 L 563.0 15.0 L 587.3 15.0 L 587.3 11.5 L 599.5 11.5 L 599.5 16.8 L 609.1 16.8 L 609.1 13.3 L 612.4 13.3 L 612.4 15.0 L 624.2 15.0 L 624.2 11.5 L 638.6 11.5 L 638.6 8.0 L 663.3 8.0 L 663.3 13.3 L 699.5 13.3 L 699.5 16.8 L 705.0 16.8 L 705.0 15.0 L 705.0 15.0 L 705.0 13.3 L 741.1 13.3 L 741.1 18.6 L 747.4 18.6 L 747.4 16.8 L 747.4 16.8 L 747.4 15.0 L 750.0 15.0 L 750.0 20.3 L 750.0 20.3 L 750.0 45.0 Z" fill="var(--tealarea)" clip-path="url(#pc2545a)"/>
+          <path d="M 44.0 45.0 L 68.0 45.0 L 68.0 41.5 L 96.7 41.5 L 96.7 45.0 L 136.2 45.0 L 136.2 41.5 L 152.8 41.5 L 152.8 38.0 L 166.5 38.0 L 166.5 34.4 L 180.5 34.4 L 180.5 38.0 L 189.3 38.0 L 189.3 34.4 L 205.6 34.4 L 205.6 36.2 L 214.4 36.2 L 214.4 39.7 L 243.2 39.7 L 243.2 36.2 L 265.3 36.2 L 265.3 39.7 L 272.7 39.7 L 272.7 36.2 L 278.6 36.2 L 278.6 32.7 L 290.4 32.7 L 290.4 29.1 L 316.6 29.1 L 316.6 25.6 L 326.9 25.6 L 326.9 22.1 L 334.7 22.1 L 334.7 23.9 L 334.7 23.9 L 334.7 25.6 L 346.1 25.6 L 346.1 20.3 L 354.2 20.3 L 354.2 23.9 L 362.7 23.9 L 362.7 18.6 L 376.3 18.6 L 376.3 23.9 L 387.8 23.9 L 387.8 27.4 L 392.2 27.4 L 392.2 23.9 L 404.4 23.9 L 404.4 29.1 L 414.3 29.1 L 414.3 25.6 L 440.2 25.6 L 440.2 22.1 L 456.4 22.1 L 456.4 18.6 L 456.4 18.6 L 456.4 16.8 L 462.3 16.8 L 462.3 18.6 L 462.3 18.6 L 462.3 20.3 L 478.1 20.3 L 478.1 15.0 L 492.2 15.0 L 492.2 18.6 L 504.0 18.6 L 504.0 15.0 L 510.6 15.0 L 510.6 20.3 L 514.3 20.3 L 514.3 16.8 L 517.6 16.8 L 517.6 20.3 L 524.3 20.3 L 524.3 16.8 L 563.0 16.8 L 563.0 15.0 L 587.3 15.0 L 587.3 11.5 L 599.5 11.5 L 599.5 16.8 L 609.1 16.8 L 609.1 13.3 L 612.4 13.3 L 612.4 15.0 L 624.2 15.0 L 624.2 11.5 L 638.6 11.5 L 638.6 8.0 L 663.3 8.0 L 663.3 13.3 L 699.5 13.3 L 699.5 16.8 L 705.0 16.8 L 705.0 15.0 L 705.0 15.0 L 705.0 13.3 L 741.1 13.3 L 741.1 18.6 L 747.4 18.6 L 747.4 16.8 L 747.4 16.8 L 747.4 15.0 L 750.0 15.0 L 750.0 20.3 L 750.0 20.3 L 750.0 45.0 Z" fill="var(--goldarea)" clip-path="url(#pc2545b)"/>
+          <path d="M 44.0 45.0 L 68.0 45.0 L 68.0 41.5 L 96.7 41.5 L 96.7 45.0 L 136.2 45.0 L 136.2 41.5 L 152.8 41.5 L 152.8 38.0 L 166.5 38.0 L 166.5 34.4 L 180.5 34.4 L 180.5 38.0 L 189.3 38.0 L 189.3 34.4 L 205.6 34.4 L 205.6 36.2 L 214.4 36.2 L 214.4 39.7 L 243.2 39.7 L 243.2 36.2 L 265.3 36.2 L 265.3 39.7 L 272.7 39.7 L 272.7 36.2 L 278.6 36.2 L 278.6 32.7 L 290.4 32.7 L 290.4 29.1 L 316.6 29.1 L 316.6 25.6 L 326.9 25.6 L 326.9 22.1 L 334.7 22.1 L 334.7 23.9 L 334.7 23.9 L 334.7 25.6 L 346.1 25.6 L 346.1 20.3 L 354.2 20.3 L 354.2 23.9 L 362.7 23.9 L 362.7 18.6 L 376.3 18.6 L 376.3 23.9 L 387.8 23.9 L 387.8 27.4 L 392.2 27.4 L 392.2 23.9 L 404.4 23.9 L 404.4 29.1 L 414.3 29.1 L 414.3 25.6 L 440.2 25.6 L 440.2 22.1 L 456.4 22.1 L 456.4 18.6 L 456.4 18.6 L 456.4 16.8 L 462.3 16.8 L 462.3 18.6 L 462.3 18.6 L 462.3 20.3 L 478.1 20.3 L 478.1 15.0 L 492.2 15.0 L 492.2 18.6 L 504.0 18.6 L 504.0 15.0 L 510.6 15.0 L 510.6 20.3 L 514.3 20.3 L 514.3 16.8 L 517.6 16.8 L 517.6 20.3 L 524.3 20.3 L 524.3 16.8 L 563.0 16.8 L 563.0 15.0 L 587.3 15.0 L 587.3 11.5 L 599.5 11.5 L 599.5 16.8 L 609.1 16.8 L 609.1 13.3 L 612.4 13.3 L 612.4 15.0 L 624.2 15.0 L 624.2 11.5 L 638.6 11.5 L 638.6 8.0 L 663.3 8.0 L 663.3 13.3 L 699.5 13.3 L 699.5 16.8 L 705.0 16.8 L 705.0 15.0 L 705.0 15.0 L 705.0 13.3 L 741.1 13.3 L 741.1 18.6 L 747.4 18.6 L 747.4 16.8 L 747.4 16.8 L 747.4 15.0 L 750.0 15.0 L 750.0 20.3 L 750.0 20.3" fill="none" stroke="var(--ink)" stroke-width="1.6"/>
+          <text x="191.9" y="17" fill="var(--teal)" font-size="9.5" font-weight="800" text-anchor="end">+6</text><text x="395.1" y="17" fill="var(--teal)" font-size="9.5" font-weight="800" text-anchor="end">+12</text><text x="537.1" y="17" fill="var(--teal)" font-size="9.5" font-weight="800" text-anchor="end">+16</text><text x="747.0" y="17" fill="var(--teal)" font-size="9.5" font-weight="800" text-anchor="end">+14</text>
+        </svg>
+        </div>
+      </div>
+      <div style="margin-top:10px">
+        <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:2px">
+          <span style="font-size:12px;font-weight:800">Will</span>
+          <span style="font-size:12px;font-weight:800"><span class="teal">44</span><span class="muted2">&ndash;</span><span class="gold">33</span>&nbsp;&nbsp;<span class="teal">net +11</span></span>
+        </div>
+        <div class="panelbox" style="padding:6px 8px">
+        <svg viewBox="0 0 760 96" width="100%">
+          <clipPath id="pc46716a"><rect x="0" y="0" width="760" height="45.0"/></clipPath>
+          <clipPath id="pc46716b"><rect x="0" y="45.0" width="760" height="51.0"/></clipPath>
+          <rect x="44.0" y="8" width="161.6" height="74" fill="var(--shade)"/><rect x="250.9" y="8" width="147.2" height="74" fill="var(--shade)"/><rect x="398.1" y="8" width="101.1" height="74" fill="var(--shade)"/><rect x="637.1" y="8" width="112.9" height="74" fill="var(--shade)"/><line x1="222.9" y1="8" x2="222.9" y2="82" stroke="var(--grid)" stroke-dasharray="2 3"/><line x1="398.1" y1="8" x2="398.1" y2="82" stroke="var(--grid)" stroke-dasharray="2 3"/><line x1="576.3" y1="8" x2="576.3" y2="82" stroke="var(--grid)" stroke-dasharray="2 3"/>
+          <line x1="44" y1="45.0" x2="750" y2="45.0" stroke="var(--axis)" stroke-width="1"/>
+          <text x="38" y="12.0" fill="var(--muted2)" font-size="9" text-anchor="end">+18</text>
+          <text x="38" y="48.0" fill="var(--muted2)" font-size="9" text-anchor="end">0</text>
+          <text x="38" y="84.0" fill="var(--muted2)" font-size="9" text-anchor="end">-18</text>
+          <path d="M 44.0 45.0 L 68.0 45.0 L 68.0 40.9 L 96.7 40.9 L 96.7 45.0 L 136.2 45.0 L 136.2 40.9 L 152.8 40.9 L 152.8 36.8 L 166.5 36.8 L 166.5 32.7 L 180.5 32.7 L 180.5 36.8 L 189.3 36.8 L 189.3 32.7 L 265.3 32.7 L 265.3 36.8 L 272.7 36.8 L 272.7 32.7 L 278.6 32.7 L 278.6 28.6 L 290.4 28.6 L 290.4 24.4 L 316.6 24.4 L 316.6 20.3 L 326.9 20.3 L 326.9 16.2 L 334.7 16.2 L 334.7 18.3 L 334.7 18.3 L 334.7 20.3 L 346.1 20.3 L 346.1 14.2 L 354.2 14.2 L 354.2 18.3 L 362.7 18.3 L 362.7 12.1 L 376.3 12.1 L 376.3 18.3 L 387.8 18.3 L 387.8 22.4 L 392.2 22.4 L 392.2 18.3 L 404.4 18.3 L 404.4 24.4 L 414.3 24.4 L 414.3 20.3 L 440.2 20.3 L 440.2 16.2 L 456.4 16.2 L 456.4 12.1 L 456.4 12.1 L 456.4 10.1 L 462.3 10.1 L 462.3 12.1 L 462.3 12.1 L 462.3 14.2 L 478.1 14.2 L 478.1 8.0 L 492.2 8.0 L 492.2 12.1 L 638.6 12.1 L 638.6 8.0 L 663.3 8.0 L 663.3 14.2 L 699.5 14.2 L 699.5 18.3 L 705.0 18.3 L 705.0 16.2 L 705.0 16.2 L 705.0 14.2 L 741.1 14.2 L 741.1 20.3 L 747.4 20.3 L 747.4 18.3 L 747.4 18.3 L 747.4 16.2 L 750.0 16.2 L 750.0 22.4 L 750.0 22.4 L 750.0 45.0 Z" fill="var(--tealarea)" clip-path="url(#pc46716a)"/>
+          <path d="M 44.0 45.0 L 68.0 45.0 L 68.0 40.9 L 96.7 40.9 L 96.7 45.0 L 136.2 45.0 L 136.2 40.9 L 152.8 40.9 L 152.8 36.8 L 166.5 36.8 L 166.5 32.7 L 180.5 32.7 L 180.5 36.8 L 189.3 36.8 L 189.3 32.7 L 265.3 32.7 L 265.3 36.8 L 272.7 36.8 L 272.7 32.7 L 278.6 32.7 L 278.6 28.6 L 290.4 28.6 L 290.4 24.4 L 316.6 24.4 L 316.6 20.3 L 326.9 20.3 L 326.9 16.2 L 334.7 16.2 L 334.7 18.3 L 334.7 18.3 L 334.7 20.3 L 346.1 20.3 L 346.1 14.2 L 354.2 14.2 L 354.2 18.3 L 362.7 18.3 L 362.7 12.1 L 376.3 12.1 L 376.3 18.3 L 387.8 18.3 L 387.8 22.4 L 392.2 22.4 L 392.2 18.3 L 404.4 18.3 L 404.4 24.4 L 414.3 24.4 L 414.3 20.3 L 440.2 20.3 L 440.2 16.2 L 456.4 16.2 L 456.4 12.1 L 456.4 12.1 L 456.4 10.1 L 462.3 10.1 L 462.3 12.1 L 462.3 12.1 L 462.3 14.2 L 478.1 14.2 L 478.1 8.0 L 492.2 8.0 L 492.2 12.1 L 638.6 12.1 L 638.6 8.0 L 663.3 8.0 L 663.3 14.2 L 699.5 14.2 L 699.5 18.3 L 705.0 18.3 L 705.0 16.2 L 705.0 16.2 L 705.0 14.2 L 741.1 14.2 L 741.1 20.3 L 747.4 20.3 L 747.4 18.3 L 747.4 18.3 L 747.4 16.2 L 750.0 16.2 L 750.0 22.4 L 750.0 22.4 L 750.0 45.0 Z" fill="var(--goldarea)" clip-path="url(#pc46716b)"/>
+          <path d="M 44.0 45.0 L 68.0 45.0 L 68.0 40.9 L 96.7 40.9 L 96.7 45.0 L 136.2 45.0 L 136.2 40.9 L 152.8 40.9 L 152.8 36.8 L 166.5 36.8 L 166.5 32.7 L 180.5 32.7 L 180.5 36.8 L 189.3 36.8 L 189.3 32.7 L 265.3 32.7 L 265.3 36.8 L 272.7 36.8 L 272.7 32.7 L 278.6 32.7 L 278.6 28.6 L 290.4 28.6 L 290.4 24.4 L 316.6 24.4 L 316.6 20.3 L 326.9 20.3 L 326.9 16.2 L 334.7 16.2 L 334.7 18.3 L 334.7 18.3 L 334.7 20.3 L 346.1 20.3 L 346.1 14.2 L 354.2 14.2 L 354.2 18.3 L 362.7 18.3 L 362.7 12.1 L 376.3 12.1 L 376.3 18.3 L 387.8 18.3 L 387.8 22.4 L 392.2 22.4 L 392.2 18.3 L 404.4 18.3 L 404.4 24.4 L 414.3 24.4 L 414.3 20.3 L 440.2 20.3 L 440.2 16.2 L 456.4 16.2 L 456.4 12.1 L 456.4 12.1 L 456.4 10.1 L 462.3 10.1 L 462.3 12.1 L 462.3 12.1 L 462.3 14.2 L 478.1 14.2 L 478.1 8.0 L 492.2 8.0 L 492.2 12.1 L 638.6 12.1 L 638.6 8.0 L 663.3 8.0 L 663.3 14.2 L 699.5 14.2 L 699.5 18.3 L 705.0 18.3 L 705.0 16.2 L 705.0 16.2 L 705.0 14.2 L 741.1 14.2 L 741.1 20.3 L 747.4 20.3 L 747.4 18.3 L 747.4 18.3 L 747.4 16.2 L 750.0 16.2 L 750.0 22.4 L 750.0 22.4" fill="none" stroke="var(--ink)" stroke-width="1.6"/>
+          <text x="202.6" y="17" fill="var(--teal)" font-size="9.5" font-weight="800" text-anchor="end">+6</text><text x="395.1" y="17" fill="var(--teal)" font-size="9.5" font-weight="800" text-anchor="end">+13</text><text x="496.2" y="17" fill="var(--teal)" font-size="9.5" font-weight="800" text-anchor="end">+16</text><text x="747.0" y="17" fill="var(--teal)" font-size="9.5" font-weight="800" text-anchor="end">+11</text>
+        </svg>
+        </div>
+      </div>
+      <div style="margin-top:10px">
+        <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:2px">
+          <span style="font-size:12px;font-weight:800">Miles</span>
+          <span style="font-size:12px;font-weight:800"><span class="teal">56</span><span class="muted2">&ndash;</span><span class="gold">50</span>&nbsp;&nbsp;<span class="teal">net +6</span></span>
+        </div>
+        <div class="panelbox" style="padding:6px 8px">
+        <svg viewBox="0 0 760 96" width="100%">
+          <clipPath id="pc17927a"><rect x="0" y="0" width="760" height="45.0"/></clipPath>
+          <clipPath id="pc17927b"><rect x="0" y="45.0" width="760" height="51.0"/></clipPath>
+          <rect x="44.0" y="8" width="206.9" height="74" fill="var(--shade)"/><rect x="291.5" y="8" width="106.6" height="74" fill="var(--shade)"/><rect x="398.1" y="8" width="351.9" height="74" fill="var(--shade)"/><line x1="222.9" y1="8" x2="222.9" y2="82" stroke="var(--grid)" stroke-dasharray="2 3"/><line x1="398.1" y1="8" x2="398.1" y2="82" stroke="var(--grid)" stroke-dasharray="2 3"/><line x1="576.3" y1="8" x2="576.3" y2="82" stroke="var(--grid)" stroke-dasharray="2 3"/>
+          <line x1="44" y1="45.0" x2="750" y2="45.0" stroke="var(--axis)" stroke-width="1"/>
+          <text x="38" y="12.0" fill="var(--muted2)" font-size="9" text-anchor="end">+13</text>
+          <text x="38" y="48.0" fill="var(--muted2)" font-size="9" text-anchor="end">0</text>
+          <text x="38" y="84.0" fill="var(--muted2)" font-size="9" text-anchor="end">-13</text>
+          <path d="M 44.0 45.0 L 68.0 45.0 L 68.0 39.3 L 96.7 39.3 L 96.7 45.0 L 136.2 45.0 L 136.2 39.3 L 152.8 39.3 L 152.8 33.6 L 166.5 33.6 L 166.5 27.9 L 180.5 27.9 L 180.5 33.6 L 189.3 33.6 L 189.3 27.9 L 205.6 27.9 L 205.6 30.8 L 214.4 30.8 L 214.4 36.5 L 243.2 36.5 L 243.2 30.8 L 316.6 30.8 L 316.6 25.1 L 326.9 25.1 L 326.9 19.4 L 334.7 19.4 L 334.7 22.2 L 334.7 22.2 L 334.7 25.1 L 346.1 25.1 L 346.1 16.5 L 354.2 16.5 L 354.2 22.2 L 362.7 22.2 L 362.7 13.7 L 376.3 13.7 L 376.3 22.2 L 387.8 22.2 L 387.8 27.9 L 392.2 27.9 L 392.2 22.2 L 404.4 22.2 L 404.4 30.8 L 414.3 30.8 L 414.3 25.1 L 440.2 25.1 L 440.2 19.4 L 456.4 19.4 L 456.4 13.7 L 456.4 13.7 L 456.4 10.8 L 462.3 10.8 L 462.3 13.7 L 462.3 13.7 L 462.3 16.5 L 478.1 16.5 L 478.1 8.0 L 492.2 8.0 L 492.2 13.7 L 504.0 13.7 L 504.0 8.0 L 510.6 8.0 L 510.6 16.5 L 514.3 16.5 L 514.3 10.8 L 517.6 10.8 L 517.6 16.5 L 524.3 16.5 L 524.3 10.8 L 540.1 10.8 L 540.1 13.7 L 540.1 13.7 L 540.1 16.5 L 548.6 16.5 L 548.6 22.2 L 548.6 22.2 L 548.6 25.1 L 551.6 25.1 L 551.6 16.5 L 555.2 16.5 L 555.2 19.4 L 555.2 19.4 L 555.2 22.2 L 563.0 22.2 L 563.0 19.4 L 587.3 19.4 L 587.3 13.7 L 599.5 13.7 L 599.5 22.2 L 609.1 22.2 L 609.1 16.5 L 612.4 16.5 L 612.4 19.4 L 624.2 19.4 L 624.2 13.7 L 638.6 13.7 L 638.6 8.0 L 663.3 8.0 L 663.3 16.5 L 699.5 16.5 L 699.5 22.2 L 705.0 22.2 L 705.0 19.4 L 705.0 19.4 L 705.0 16.5 L 741.1 16.5 L 741.1 25.1 L 747.4 25.1 L 747.4 22.2 L 747.4 22.2 L 747.4 19.4 L 750.0 19.4 L 750.0 27.9 L 750.0 27.9 L 750.0 45.0 Z" fill="var(--tealarea)" clip-path="url(#pc17927a)"/>
+          <path d="M 44.0 45.0 L 68.0 45.0 L 68.0 39.3 L 96.7 39.3 L 96.7 45.0 L 136.2 45.0 L 136.2 39.3 L 152.8 39.3 L 152.8 33.6 L 166.5 33.6 L 166.5 27.9 L 180.5 27.9 L 180.5 33.6 L 189.3 33.6 L 189.3 27.9 L 205.6 27.9 L 205.6 30.8 L 214.4 30.8 L 214.4 36.5 L 243.2 36.5 L 243.2 30.8 L 316.6 30.8 L 316.6 25.1 L 326.9 25.1 L 326.9 19.4 L 334.7 19.4 L 334.7 22.2 L 334.7 22.2 L 334.7 25.1 L 346.1 25.1 L 346.1 16.5 L 354.2 16.5 L 354.2 22.2 L 362.7 22.2 L 362.7 13.7 L 376.3 13.7 L 376.3 22.2 L 387.8 22.2 L 387.8 27.9 L 392.2 27.9 L 392.2 22.2 L 404.4 22.2 L 404.4 30.8 L 414.3 30.8 L 414.3 25.1 L 440.2 25.1 L 440.2 19.4 L 456.4 19.4 L 456.4 13.7 L 456.4 13.7 L 456.4 10.8 L 462.3 10.8 L 462.3 13.7 L 462.3 13.7 L 462.3 16.5 L 478.1 16.5 L 478.1 8.0 L 492.2 8.0 L 492.2 13.7 L 504.0 13.7 L 504.0 8.0 L 510.6 8.0 L 510.6 16.5 L 514.3 16.5 L 514.3 10.8 L 517.6 10.8 L 517.6 16.5 L 524.3 16.5 L 524.3 10.8 L 540.1 10.8 L 540.1 13.7 L 540.1 13.7 L 540.1 16.5 L 548.6 16.5 L 548.6 22.2 L 548.6 22.2 L 548.6 25.1 L 551.6 25.1 L 551.6 16.5 L 555.2 16.5 L 555.2 19.4 L 555.2 19.4 L 555.2 22.2 L 563.0 22.2 L 563.0 19.4 L 587.3 19.4 L 587.3 13.7 L 599.5 13.7 L 599.5 22.2 L 609.1 22.2 L 609.1 16.5 L 612.4 16.5 L 612.4 19.4 L 624.2 19.4 L 624.2 13.7 L 638.6 13.7 L 638.6 8.0 L 663.3 8.0 L 663.3 16.5 L 699.5 16.5 L 699.5 22.2 L 705.0 22.2 L 705.0 19.4 L 705.0 19.4 L 705.0 16.5 L 741.1 16.5 L 741.1 25.1 L 747.4 25.1 L 747.4 22.2 L 747.4 22.2 L 747.4 19.4 L 750.0 19.4 L 750.0 27.9 L 750.0 27.9 L 750.0 45.0 Z" fill="var(--goldarea)" clip-path="url(#pc17927b)"/>
+          <path d="M 44.0 45.0 L 68.0 45.0 L 68.0 39.3 L 96.7 39.3 L 96.7 45.0 L 136.2 45.0 L 136.2 39.3 L 152.8 39.3 L 152.8 33.6 L 166.5 33.6 L 166.5 27.9 L 180.5 27.9 L 180.5 33.6 L 189.3 33.6 L 189.3 27.9 L 205.6 27.9 L 205.6 30.8 L 214.4 30.8 L 214.4 36.5 L 243.2 36.5 L 243.2 30.8 L 316.6 30.8 L 316.6 25.1 L 326.9 25.1 L 326.9 19.4 L 334.7 19.4 L 334.7 22.2 L 334.7 22.2 L 334.7 25.1 L 346.1 25.1 L 346.1 16.5 L 354.2 16.5 L 354.2 22.2 L 362.7 22.2 L 362.7 13.7 L 376.3 13.7 L 376.3 22.2 L 387.8 22.2 L 387.8 27.9 L 392.2 27.9 L 392.2 22.2 L 404.4 22.2 L 404.4 30.8 L 414.3 30.8 L 414.3 25.1 L 440.2 25.1 L 440.2 19.4 L 456.4 19.4 L 456.4 13.7 L 456.4 13.7 L 456.4 10.8 L 462.3 10.8 L 462.3 13.7 L 462.3 13.7 L 462.3 16.5 L 478.1 16.5 L 478.1 8.0 L 492.2 8.0 L 492.2 13.7 L 504.0 13.7 L 504.0 8.0 L 510.6 8.0 L 510.6 16.5 L 514.3 16.5 L 514.3 10.8 L 517.6 10.8 L 517.6 16.5 L 524.3 16.5 L 524.3 10.8 L 540.1 10.8 L 540.1 13.7 L 540.1 13.7 L 540.1 16.5 L 548.6 16.5 L 548.6 22.2 L 548.6 22.2 L 548.6 25.1 L 551.6 25.1 L 551.6 16.5 L 555.2 16.5 L 555.2 19.4 L 555.2 19.4 L 555.2 22.2 L 563.0 22.2 L 563.0 19.4 L 587.3 19.4 L 587.3 13.7 L 599.5 13.7 L 599.5 22.2 L 609.1 22.2 L 609.1 16.5 L 612.4 16.5 L 612.4 19.4 L 624.2 19.4 L 624.2 13.7 L 638.6 13.7 L 638.6 8.0 L 663.3 8.0 L 663.3 16.5 L 699.5 16.5 L 699.5 22.2 L 705.0 22.2 L 705.0 19.4 L 705.0 19.4 L 705.0 16.5 L 741.1 16.5 L 741.1 25.1 L 747.4 25.1 L 747.4 22.2 L 747.4 22.2 L 747.4 19.4 L 750.0 19.4 L 750.0 27.9 L 750.0 27.9" fill="none" stroke="var(--ink)" stroke-width="1.6"/>
+          <text x="247.9" y="17" fill="var(--teal)" font-size="9.5" font-weight="800" text-anchor="end">+5</text><text x="395.1" y="17" fill="var(--teal)" font-size="9.5" font-weight="800" text-anchor="end">+8</text><text x="747.0" y="17" fill="var(--teal)" font-size="9.5" font-weight="800" text-anchor="end">+6</text>
+        </svg>
+        </div>
+      </div>
+      <div style="margin-top:10px">
+        <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:2px">
+          <span style="font-size:12px;font-weight:800">Xia</span>
+          <span style="font-size:12px;font-weight:800"><span class="teal">52</span><span class="muted2">&ndash;</span><span class="gold">50</span>&nbsp;&nbsp;<span class="teal">net +2</span></span>
+        </div>
+        <div class="panelbox" style="padding:6px 8px">
+        <svg viewBox="0 0 760 96" width="100%">
+          <clipPath id="pc59021a"><rect x="0" y="0" width="760" height="45.0"/></clipPath>
+          <clipPath id="pc59021b"><rect x="0" y="45.0" width="760" height="51.0"/></clipPath>
+          <rect x="44.0" y="8" width="206.9" height="74" fill="var(--shade)"/><rect x="334.7" y="8" width="63.4" height="74" fill="var(--shade)"/><rect x="398.1" y="8" width="351.9" height="74" fill="var(--shade)"/><line x1="222.9" y1="8" x2="222.9" y2="82" stroke="var(--grid)" stroke-dasharray="2 3"/><line x1="398.1" y1="8" x2="398.1" y2="82" stroke="var(--grid)" stroke-dasharray="2 3"/><line x1="576.3" y1="8" x2="576.3" y2="82" stroke="var(--grid)" stroke-dasharray="2 3"/>
+          <line x1="44" y1="45.0" x2="750" y2="45.0" stroke="var(--axis)" stroke-width="1"/>
+          <text x="38" y="12.0" fill="var(--muted2)" font-size="9" text-anchor="end">+9</text>
+          <text x="38" y="48.0" fill="var(--muted2)" font-size="9" text-anchor="end">0</text>
+          <text x="38" y="84.0" fill="var(--muted2)" font-size="9" text-anchor="end">-9</text>
+          <path d="M 44.0 45.0 L 68.0 45.0 L 68.0 36.8 L 96.7 36.8 L 96.7 45.0 L 136.2 45.0 L 136.2 36.8 L 152.8 36.8 L 152.8 28.6 L 166.5 28.6 L 166.5 20.3 L 180.5 20.3 L 180.5 28.6 L 189.3 28.6 L 189.3 20.3 L 205.6 20.3 L 205.6 24.4 L 214.4 24.4 L 214.4 32.7 L 243.2 32.7 L 243.2 24.4 L 334.7 24.4 L 334.7 28.6 L 334.7 28.6 L 334.7 32.7 L 346.1 32.7 L 346.1 20.3 L 354.2 20.3 L 354.2 28.6 L 362.7 28.6 L 362.7 16.2 L 376.3 16.2 L 376.3 28.6 L 387.8 28.6 L 387.8 36.8 L 392.2 36.8 L 392.2 28.6 L 404.4 28.6 L 404.4 40.9 L 414.3 40.9 L 414.3 32.7 L 440.2 32.7 L 440.2 24.4 L 456.4 24.4 L 456.4 16.2 L 456.4 16.2 L 456.4 12.1 L 462.3 12.1 L 462.3 16.2 L 462.3 16.2 L 462.3 20.3 L 478.1 20.3 L 478.1 8.0 L 492.2 8.0 L 492.2 16.2 L 504.0 16.2 L 504.0 8.0 L 510.6 8.0 L 510.6 20.3 L 514.3 20.3 L 514.3 12.1 L 517.6 12.1 L 517.6 20.3 L 524.3 20.3 L 524.3 12.1 L 540.1 12.1 L 540.1 16.2 L 540.1 16.2 L 540.1 20.3 L 548.6 20.3 L 548.6 28.6 L 548.6 28.6 L 548.6 32.7 L 551.6 32.7 L 551.6 20.3 L 555.2 20.3 L 555.2 24.4 L 555.2 24.4 L 555.2 28.6 L 563.0 28.6 L 563.0 24.4 L 587.3 24.4 L 587.3 16.2 L 599.5 16.2 L 599.5 28.6 L 609.1 28.6 L 609.1 20.3 L 612.4 20.3 L 612.4 24.4 L 624.2 24.4 L 624.2 16.2 L 638.6 16.2 L 638.6 8.0 L 663.3 8.0 L 663.3 20.3 L 699.5 20.3 L 699.5 28.6 L 705.0 28.6 L 705.0 24.4 L 705.0 24.4 L 705.0 20.3 L 741.1 20.3 L 741.1 32.7 L 747.4 32.7 L 747.4 28.6 L 747.4 28.6 L 747.4 24.4 L 750.0 24.4 L 750.0 36.8 L 750.0 36.8 L 750.0 45.0 Z" fill="var(--tealarea)" clip-path="url(#pc59021a)"/>
+          <path d="M 44.0 45.0 L 68.0 45.0 L 68.0 36.8 L 96.7 36.8 L 96.7 45.0 L 136.2 45.0 L 136.2 36.8 L 152.8 36.8 L 152.8 28.6 L 166.5 28.6 L 166.5 20.3 L 180.5 20.3 L 180.5 28.6 L 189.3 28.6 L 189.3 20.3 L 205.6 20.3 L 205.6 24.4 L 214.4 24.4 L 214.4 32.7 L 243.2 32.7 L 243.2 24.4 L 334.7 24.4 L 334.7 28.6 L 334.7 28.6 L 334.7 32.7 L 346.1 32.7 L 346.1 20.3 L 354.2 20.3 L 354.2 28.6 L 362.7 28.6 L 362.7 16.2 L 376.3 16.2 L 376.3 28.6 L 387.8 28.6 L 387.8 36.8 L 392.2 36.8 L 392.2 28.6 L 404.4 28.6 L 404.4 40.9 L 414.3 40.9 L 414.3 32.7 L 440.2 32.7 L 440.2 24.4 L 456.4 24.4 L 456.4 16.2 L 456.4 16.2 L 456.4 12.1 L 462.3 12.1 L 462.3 16.2 L 462.3 16.2 L 462.3 20.3 L 478.1 20.3 L 478.1 8.0 L 492.2 8.0 L 492.2 16.2 L 504.0 16.2 L 504.0 8.0 L 510.6 8.0 L 510.6 20.3 L 514.3 20.3 L 514.3 12.1 L 517.6 12.1 L 517.6 20.3 L 524.3 20.3 L 524.3 12.1 L 540.1 12.1 L 540.1 16.2 L 540.1 16.2 L 540.1 20.3 L 548.6 20.3 L 548.6 28.6 L 548.6 28.6 L 548.6 32.7 L 551.6 32.7 L 551.6 20.3 L 555.2 20.3 L 555.2 24.4 L 555.2 24.4 L 555.2 28.6 L 563.0 28.6 L 563.0 24.4 L 587.3 24.4 L 587.3 16.2 L 599.5 16.2 L 599.5 28.6 L 609.1 28.6 L 609.1 20.3 L 612.4 20.3 L 612.4 24.4 L 624.2 24.4 L 624.2 16.2 L 638.6 16.2 L 638.6 8.0 L 663.3 8.0 L 663.3 20.3 L 699.5 20.3 L 699.5 28.6 L 705.0 28.6 L 705.0 24.4 L 705.0 24.4 L 705.0 20.3 L 741.1 20.3 L 741.1 32.7 L 747.4 32.7 L 747.4 28.6 L 747.4 28.6 L 747.4 24.4 L 750.0 24.4 L 750.0 36.8 L 750.0 36.8 L 750.0 45.0 Z" fill="var(--goldarea)" clip-path="url(#pc59021b)"/>
+          <path d="M 44.0 45.0 L 68.0 45.0 L 68.0 36.8 L 96.7 36.8 L 96.7 45.0 L 136.2 45.0 L 136.2 36.8 L 152.8 36.8 L 152.8 28.6 L 166.5 28.6 L 166.5 20.3 L 180.5 20.3 L 180.5 28.6 L 189.3 28.6 L 189.3 20.3 L 205.6 20.3 L 205.6 24.4 L 214.4 24.4 L 214.4 32.7 L 243.2 32.7 L 243.2 24.4 L 334.7 24.4 L 334.7 28.6 L 334.7 28.6 L 334.7 32.7 L 346.1 32.7 L 346.1 20.3 L 354.2 20.3 L 354.2 28.6 L 362.7 28.6 L 362.7 16.2 L 376.3 16.2 L 376.3 28.6 L 387.8 28.6 L 387.8 36.8 L 392.2 36.8 L 392.2 28.6 L 404.4 28.6 L 404.4 40.9 L 414.3 40.9 L 414.3 32.7 L 440.2 32.7 L 440.2 24.4 L 456.4 24.4 L 456.4 16.2 L 456.4 16.2 L 456.4 12.1 L 462.3 12.1 L 462.3 16.2 L 462.3 16.2 L 462.3 20.3 L 478.1 20.3 L 478.1 8.0 L 492.2 8.0 L 492.2 16.2 L 504.0 16.2 L 504.0 8.0 L 510.6 8.0 L 510.6 20.3 L 514.3 20.3 L 514.3 12.1 L 517.6 12.1 L 517.6 20.3 L 524.3 20.3 L 524.3 12.1 L 540.1 12.1 L 540.1 16.2 L 540.1 16.2 L 540.1 20.3 L 548.6 20.3 L 548.6 28.6 L 548.6 28.6 L 548.6 32.7 L 551.6 32.7 L 551.6 20.3 L 555.2 20.3 L 555.2 24.4 L 555.2 24.4 L 555.2 28.6 L 563.0 28.6 L 563.0 24.4 L 587.3 24.4 L 587.3 16.2 L 599.5 16.2 L 599.5 28.6 L 609.1 28.6 L 609.1 20.3 L 612.4 20.3 L 612.4 24.4 L 624.2 24.4 L 624.2 16.2 L 638.6 16.2 L 638.6 8.0 L 663.3 8.0 L 663.3 20.3 L 699.5 20.3 L 699.5 28.6 L 705.0 28.6 L 705.0 24.4 L 705.0 24.4 L 705.0 20.3 L 741.1 20.3 L 741.1 32.7 L 747.4 32.7 L 747.4 28.6 L 747.4 28.6 L 747.4 24.4 L 750.0 24.4 L 750.0 36.8 L 750.0 36.8" fill="none" stroke="var(--ink)" stroke-width="1.6"/>
+          <text x="247.9" y="17" fill="var(--teal)" font-size="9.5" font-weight="800" text-anchor="end">+5</text><text x="395.1" y="17" fill="var(--teal)" font-size="9.5" font-weight="800" text-anchor="end">+4</text><text x="747.0" y="17" fill="var(--teal)" font-size="9.5" font-weight="800" text-anchor="end">+2</text>
+        </svg>
+        </div>
+      </div>
+      <div style="margin-top:10px">
+        <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:2px">
+          <span style="font-size:12px;font-weight:800">Mavric</span>
+          <span style="font-size:12px;font-weight:800"><span class="teal">40</span><span class="muted2">&ndash;</span><span class="gold">38</span>&nbsp;&nbsp;<span class="teal">net +2</span></span>
+        </div>
+        <div class="panelbox" style="padding:6px 8px">
+        <svg viewBox="0 0 760 96" width="100%">
+          <clipPath id="pc38554a"><rect x="0" y="0" width="760" height="45.0"/></clipPath>
+          <clipPath id="pc38554b"><rect x="0" y="45.0" width="760" height="51.0"/></clipPath>
+          <rect x="157.2" y="8" width="134.3" height="74" fill="var(--shade)"/><rect x="334.7" y="8" width="63.4" height="74" fill="var(--shade)"/><rect x="499.2" y="8" width="138.0" height="74" fill="var(--shade)"/><rect x="705.0" y="8" width="45.0" height="74" fill="var(--shade)"/><line x1="222.9" y1="8" x2="222.9" y2="82" stroke="var(--grid)" stroke-dasharray="2 3"/><line x1="398.1" y1="8" x2="398.1" y2="82" stroke="var(--grid)" stroke-dasharray="2 3"/><line x1="576.3" y1="8" x2="576.3" y2="82" stroke="var(--grid)" stroke-dasharray="2 3"/>
+          <line x1="44" y1="45.0" x2="750" y2="45.0" stroke="var(--axis)" stroke-width="1"/>
+          <text x="38" y="12.0" fill="var(--muted2)" font-size="9" text-anchor="end">+7</text>
+          <text x="38" y="48.0" fill="var(--muted2)" font-size="9" text-anchor="end">0</text>
+          <text x="38" y="84.0" fill="var(--muted2)" font-size="9" text-anchor="end">-7</text>
+          <path d="M 44.0 45.0 L 166.5 45.0 L 166.5 34.4 L 180.5 34.4 L 180.5 45.0 L 189.3 45.0 L 189.3 34.4 L 205.6 34.4 L 205.6 39.7 L 214.4 39.7 L 214.4 50.3 L 243.2 50.3 L 243.2 39.7 L 265.3 39.7 L 265.3 50.3 L 272.7 50.3 L 272.7 39.7 L 278.6 39.7 L 278.6 29.1 L 290.4 29.1 L 290.4 18.6 L 334.7 18.6 L 334.7 23.9 L 334.7 23.9 L 334.7 29.1 L 346.1 29.1 L 346.1 13.3 L 354.2 13.3 L 354.2 23.9 L 362.7 23.9 L 362.7 8.0 L 376.3 8.0 L 376.3 23.9 L 387.8 23.9 L 387.8 34.4 L 392.2 34.4 L 392.2 23.9 L 504.0 23.9 L 504.0 13.3 L 510.6 13.3 L 510.6 29.1 L 514.3 29.1 L 514.3 18.6 L 517.6 18.6 L 517.6 29.1 L 524.3 29.1 L 524.3 18.6 L 540.1 18.6 L 540.1 23.9 L 540.1 23.9 L 540.1 29.1 L 548.6 29.1 L 548.6 39.7 L 548.6 39.7 L 548.6 45.0 L 551.6 45.0 L 551.6 29.1 L 555.2 29.1 L 555.2 34.4 L 555.2 34.4 L 555.2 39.7 L 563.0 39.7 L 563.0 34.4 L 587.3 34.4 L 587.3 23.9 L 599.5 23.9 L 599.5 39.7 L 609.1 39.7 L 609.1 29.1 L 612.4 29.1 L 612.4 34.4 L 624.2 34.4 L 624.2 23.9 L 705.0 23.9 L 705.0 18.6 L 705.0 18.6 L 705.0 13.3 L 741.1 13.3 L 741.1 29.1 L 747.4 29.1 L 747.4 23.9 L 747.4 23.9 L 747.4 18.6 L 750.0 18.6 L 750.0 34.4 L 750.0 34.4 L 750.0 45.0 Z" fill="var(--tealarea)" clip-path="url(#pc38554a)"/>
+          <path d="M 44.0 45.0 L 166.5 45.0 L 166.5 34.4 L 180.5 34.4 L 180.5 45.0 L 189.3 45.0 L 189.3 34.4 L 205.6 34.4 L 205.6 39.7 L 214.4 39.7 L 214.4 50.3 L 243.2 50.3 L 243.2 39.7 L 265.3 39.7 L 265.3 50.3 L 272.7 50.3 L 272.7 39.7 L 278.6 39.7 L 278.6 29.1 L 290.4 29.1 L 290.4 18.6 L 334.7 18.6 L 334.7 23.9 L 334.7 23.9 L 334.7 29.1 L 346.1 29.1 L 346.1 13.3 L 354.2 13.3 L 354.2 23.9 L 362.7 23.9 L 362.7 8.0 L 376.3 8.0 L 376.3 23.9 L 387.8 23.9 L 387.8 34.4 L 392.2 34.4 L 392.2 23.9 L 504.0 23.9 L 504.0 13.3 L 510.6 13.3 L 510.6 29.1 L 514.3 29.1 L 514.3 18.6 L 517.6 18.6 L 517.6 29.1 L 524.3 29.1 L 524.3 18.6 L 540.1 18.6 L 540.1 23.9 L 540.1 23.9 L 540.1 29.1 L 548.6 29.1 L 548.6 39.7 L 548.6 39.7 L 548.6 45.0 L 551.6 45.0 L 551.6 29.1 L 555.2 29.1 L 555.2 34.4 L 555.2 34.4 L 555.2 39.7 L 563.0 39.7 L 563.0 34.4 L 587.3 34.4 L 587.3 23.9 L 599.5 23.9 L 599.5 39.7 L 609.1 39.7 L 609.1 29.1 L 612.4 29.1 L 612.4 34.4 L 624.2 34.4 L 624.2 23.9 L 705.0 23.9 L 705.0 18.6 L 705.0 18.6 L 705.0 13.3 L 741.1 13.3 L 741.1 29.1 L 747.4 29.1 L 747.4 23.9 L 747.4 23.9 L 747.4 18.6 L 750.0 18.6 L 750.0 34.4 L 750.0 34.4 L 750.0 45.0 Z" fill="var(--goldarea)" clip-path="url(#pc38554b)"/>
+          <path d="M 44.0 45.0 L 166.5 45.0 L 166.5 34.4 L 180.5 34.4 L 180.5 45.0 L 189.3 45.0 L 189.3 34.4 L 205.6 34.4 L 205.6 39.7 L 214.4 39.7 L 214.4 50.3 L 243.2 50.3 L 243.2 39.7 L 265.3 39.7 L 265.3 50.3 L 272.7 50.3 L 272.7 39.7 L 278.6 39.7 L 278.6 29.1 L 290.4 29.1 L 290.4 18.6 L 334.7 18.6 L 334.7 23.9 L 334.7 23.9 L 334.7 29.1 L 346.1 29.1 L 346.1 13.3 L 354.2 13.3 L 354.2 23.9 L 362.7 23.9 L 362.7 8.0 L 376.3 8.0 L 376.3 23.9 L 387.8 23.9 L 387.8 34.4 L 392.2 34.4 L 392.2 23.9 L 504.0 23.9 L 504.0 13.3 L 510.6 13.3 L 510.6 29.1 L 514.3 29.1 L 514.3 18.6 L 517.6 18.6 L 517.6 29.1 L 524.3 29.1 L 524.3 18.6 L 540.1 18.6 L 540.1 23.9 L 540.1 23.9 L 540.1 29.1 L 548.6 29.1 L 548.6 39.7 L 548.6 39.7 L 548.6 45.0 L 551.6 45.0 L 551.6 29.1 L 555.2 29.1 L 555.2 34.4 L 555.2 34.4 L 555.2 39.7 L 563.0 39.7 L 563.0 34.4 L 587.3 34.4 L 587.3 23.9 L 599.5 23.9 L 599.5 39.7 L 609.1 39.7 L 609.1 29.1 L 612.4 29.1 L 612.4 34.4 L 624.2 34.4 L 624.2 23.9 L 705.0 23.9 L 705.0 18.6 L 705.0 18.6 L 705.0 13.3 L 741.1 13.3 L 741.1 29.1 L 747.4 29.1 L 747.4 23.9 L 747.4 23.9 L 747.4 18.6 L 750.0 18.6 L 750.0 34.4 L 750.0 34.4" fill="none" stroke="var(--ink)" stroke-width="1.6"/>
+          <text x="288.5" y="17" fill="var(--teal)" font-size="9.5" font-weight="800" text-anchor="end">+5</text><text x="395.1" y="17" fill="var(--teal)" font-size="9.5" font-weight="800" text-anchor="end">+4</text><text x="634.1" y="17" fill="var(--teal)" font-size="9.5" font-weight="800" text-anchor="end">+4</text><text x="747.0" y="17" fill="var(--teal)" font-size="9.5" font-weight="800" text-anchor="end">+2</text>
+        </svg>
+        </div>
+      </div>
+      <div style="margin-top:10px">
+        <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:2px">
+          <span style="font-size:12px;font-weight:800">Nash</span>
+          <span style="font-size:12px;font-weight:800"><span class="teal">17</span><span class="muted2">&ndash;</span><span class="gold">17</span>&nbsp;&nbsp;<span class="teal">net 0</span></span>
+        </div>
+        <div class="panelbox" style="padding:6px 8px">
+        <svg viewBox="0 0 760 96" width="100%">
+          <clipPath id="pc723a"><rect x="0" y="0" width="760" height="45.0"/></clipPath>
+          <clipPath id="pc723b"><rect x="0" y="45.0" width="760" height="51.0"/></clipPath>
+          <rect x="194.9" y="8" width="96.6" height="74" fill="var(--shade)"/><rect x="291.5" y="8" width="1.0" height="74" fill="var(--shade)"/><rect x="499.2" y="8" width="63.8" height="74" fill="var(--shade)"/><line x1="222.9" y1="8" x2="222.9" y2="82" stroke="var(--grid)" stroke-dasharray="2 3"/><line x1="398.1" y1="8" x2="398.1" y2="82" stroke="var(--grid)" stroke-dasharray="2 3"/><line x1="576.3" y1="8" x2="576.3" y2="82" stroke="var(--grid)" stroke-dasharray="2 3"/>
+          <line x1="44" y1="45.0" x2="750" y2="45.0" stroke="var(--axis)" stroke-width="1"/>
+          <text x="38" y="12.0" fill="var(--muted2)" font-size="9" text-anchor="end">+5</text>
+          <text x="38" y="48.0" fill="var(--muted2)" font-size="9" text-anchor="end">0</text>
+          <text x="38" y="84.0" fill="var(--muted2)" font-size="9" text-anchor="end">-5</text>
+          <path d="M 44.0 45.0 L 205.6 45.0 L 205.6 52.4 L 214.4 52.4 L 214.4 67.2 L 243.2 67.2 L 243.2 52.4 L 265.3 52.4 L 265.3 67.2 L 272.7 67.2 L 272.7 52.4 L 278.6 52.4 L 278.6 37.6 L 290.4 37.6 L 290.4 22.8 L 504.0 22.8 L 504.0 8.0 L 510.6 8.0 L 510.6 30.2 L 514.3 30.2 L 514.3 15.4 L 517.6 15.4 L 517.6 30.2 L 524.3 30.2 L 524.3 15.4 L 540.1 15.4 L 540.1 22.8 L 540.1 22.8 L 540.1 30.2 L 548.6 30.2 L 548.6 45.0 L 548.6 45.0 L 548.6 52.4 L 551.6 52.4 L 551.6 30.2 L 555.2 30.2 L 555.2 37.6 L 555.2 37.6 L 555.2 45.0 L 750.0 45.0 L 750.0 45.0 Z" fill="var(--tealarea)" clip-path="url(#pc723a)"/>
+          <path d="M 44.0 45.0 L 205.6 45.0 L 205.6 52.4 L 214.4 52.4 L 214.4 67.2 L 243.2 67.2 L 243.2 52.4 L 265.3 52.4 L 265.3 67.2 L 272.7 67.2 L 272.7 52.4 L 278.6 52.4 L 278.6 37.6 L 290.4 37.6 L 290.4 22.8 L 504.0 22.8 L 504.0 8.0 L 510.6 8.0 L 510.6 30.2 L 514.3 30.2 L 514.3 15.4 L 517.6 15.4 L 517.6 30.2 L 524.3 30.2 L 524.3 15.4 L 540.1 15.4 L 540.1 22.8 L 540.1 22.8 L 540.1 30.2 L 548.6 30.2 L 548.6 45.0 L 548.6 45.0 L 548.6 52.4 L 551.6 52.4 L 551.6 30.2 L 555.2 30.2 L 555.2 37.6 L 555.2 37.6 L 555.2 45.0 L 750.0 45.0 L 750.0 45.0 Z" fill="var(--goldarea)" clip-path="url(#pc723b)"/>
+          <path d="M 44.0 45.0 L 205.6 45.0 L 205.6 52.4 L 214.4 52.4 L 214.4 67.2 L 243.2 67.2 L 243.2 52.4 L 265.3 52.4 L 265.3 67.2 L 272.7 67.2 L 272.7 52.4 L 278.6 52.4 L 278.6 37.6 L 290.4 37.6 L 290.4 22.8 L 504.0 22.8 L 504.0 8.0 L 510.6 8.0 L 510.6 30.2 L 514.3 30.2 L 514.3 15.4 L 517.6 15.4 L 517.6 30.2 L 524.3 30.2 L 524.3 15.4 L 540.1 15.4 L 540.1 22.8 L 540.1 22.8 L 540.1 30.2 L 548.6 30.2 L 548.6 45.0 L 548.6 45.0 L 548.6 52.4 L 551.6 52.4 L 551.6 30.2 L 555.2 30.2 L 555.2 37.6 L 555.2 37.6 L 555.2 45.0 L 750.0 45.0" fill="none" stroke="var(--ink)" stroke-width="1.6"/>
+          <text x="288.5" y="17" fill="var(--teal)" font-size="9.5" font-weight="800" text-anchor="end">+3</text><text x="288.5" y="17" fill="var(--teal)" font-size="9.5" font-weight="800" text-anchor="end">+3</text><text x="560.0" y="17" fill="var(--muted2)" font-size="9.5" font-weight="800" text-anchor="end">0</text>
+        </svg>
+        </div>
+      </div>
+      <div style="margin-top:10px">
+        <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:2px">
+          <span style="font-size:12px;font-weight:800">Cooper</span>
+          <span style="font-size:12px;font-weight:800"><span class="teal">7</span><span class="muted2">&ndash;</span><span class="gold">7</span>&nbsp;&nbsp;<span class="teal">net 0</span></span>
+        </div>
+        <div class="panelbox" style="padding:6px 8px">
+        <svg viewBox="0 0 760 96" width="100%">
+          <clipPath id="pc68726a"><rect x="0" y="0" width="760" height="45.0"/></clipPath>
+          <clipPath id="pc68726b"><rect x="0" y="45.0" width="760" height="51.0"/></clipPath>
+          <rect x="291.5" y="8" width="43.2" height="74" fill="var(--shade)"/><rect x="540.1" y="8" width="22.9" height="74" fill="var(--shade)"/><line x1="222.9" y1="8" x2="222.9" y2="82" stroke="var(--grid)" stroke-dasharray="2 3"/><line x1="398.1" y1="8" x2="398.1" y2="82" stroke="var(--grid)" stroke-dasharray="2 3"/><line x1="576.3" y1="8" x2="576.3" y2="82" stroke="var(--grid)" stroke-dasharray="2 3"/>
+          <line x1="44" y1="45.0" x2="750" y2="45.0" stroke="var(--axis)" stroke-width="1"/>
+          <text x="38" y="12.0" fill="var(--muted2)" font-size="9" text-anchor="end">+4</text>
+          <text x="38" y="48.0" fill="var(--muted2)" font-size="9" text-anchor="end">0</text>
+          <text x="38" y="84.0" fill="var(--muted2)" font-size="9" text-anchor="end">-4</text>
+          <path d="M 44.0 45.0 L 316.6 45.0 L 316.6 26.5 L 326.9 26.5 L 326.9 8.0 L 540.1 8.0 L 540.1 17.2 L 540.1 17.2 L 540.1 26.5 L 548.6 26.5 L 548.6 45.0 L 548.6 45.0 L 548.6 54.2 L 551.6 54.2 L 551.6 26.5 L 555.2 26.5 L 555.2 35.8 L 555.2 35.8 L 555.2 45.0 L 750.0 45.0 L 750.0 45.0 Z" fill="var(--tealarea)" clip-path="url(#pc68726a)"/>
+          <path d="M 44.0 45.0 L 316.6 45.0 L 316.6 26.5 L 326.9 26.5 L 326.9 8.0 L 540.1 8.0 L 540.1 17.2 L 540.1 17.2 L 540.1 26.5 L 548.6 26.5 L 548.6 45.0 L 548.6 45.0 L 548.6 54.2 L 551.6 54.2 L 551.6 26.5 L 555.2 26.5 L 555.2 35.8 L 555.2 35.8 L 555.2 45.0 L 750.0 45.0 L 750.0 45.0 Z" fill="var(--goldarea)" clip-path="url(#pc68726b)"/>
+          <path d="M 44.0 45.0 L 316.6 45.0 L 316.6 26.5 L 326.9 26.5 L 326.9 8.0 L 540.1 8.0 L 540.1 17.2 L 540.1 17.2 L 540.1 26.5 L 548.6 26.5 L 548.6 45.0 L 548.6 45.0 L 548.6 54.2 L 551.6 54.2 L 551.6 26.5 L 555.2 26.5 L 555.2 35.8 L 555.2 35.8 L 555.2 45.0 L 750.0 45.0" fill="none" stroke="var(--ink)" stroke-width="1.6"/>
+          <text x="331.7" y="17" fill="var(--teal)" font-size="9.5" font-weight="800" text-anchor="end">+4</text><text x="560.0" y="17" fill="var(--muted2)" font-size="9.5" font-weight="800" text-anchor="end">0</text>
+        </svg>
+        </div>
+      </div>
+  </div>
+
+  <div class="pad" style="padding-top:12px;padding-bottom:6px">
+    <h2 class="sec" style="margin-top:0">Squad Flow &mdash; Every Lineup, In Order</h2>
+    <div class="muted2" style="font-size:10px;margin-bottom:2px">Every substitution starts a new squad. Bars show each squad&#39;s net (points for&ndash;against shown above wider bars); the grid below shows exactly who was on the floor for each stretch.</div>
+    <div class="panelbox"><svg viewBox="0 0 760 250" width="100%"><line x1="234.8" y1="10" x2="234.8" y2="246" stroke="var(--grid)" stroke-dasharray="2 3"/><line x1="406.1" y1="10" x2="406.1" y2="246" stroke="var(--grid)" stroke-dasharray="2 3"/><line x1="580.2" y1="10" x2="580.2" y2="246" stroke="var(--grid)" stroke-dasharray="2 3"/><text x="147.4" y="9" fill="var(--axis)" font-size="9" text-anchor="middle" font-weight="700">Q1</text><text x="320.5" y="9" fill="var(--axis)" font-size="9" text-anchor="middle" font-weight="700">Q2</text><text x="493.1" y="9" fill="var(--axis)" font-size="9" text-anchor="middle" font-weight="700">Q3</text><text x="665.1" y="9" fill="var(--axis)" font-size="9" text-anchor="middle" font-weight="700">Q4</text><line x1="60" y1="60.0" x2="750" y2="60.0" stroke="var(--axis)" stroke-width="1"/><text x="54" y="63.0" fill="var(--muted2)" font-size="9" text-anchor="end">0</text><rect x="60.0" y="118" width="110.7" height="126" fill="var(--shade)" opacity="0.45"/><rect x="60.0" y="18.0" width="109.7" height="42.0" fill="var(--teal)" opacity="0.8" rx="2"/><text x="115.3" y="14.0" fill="var(--teal)" font-size="9.5" font-weight="800" text-anchor="middle">+4</text><text x="115.3" y="130" font-size="8.5" text-anchor="middle"><tspan fill="var(--teal)" font-weight="700">6</tspan><tspan fill="var(--muted2)">&#8211;</tspan><tspan fill="var(--gold)" font-weight="700">2</tspan></text><rect x="170.7" y="39.0" width="35.8" height="21.0" fill="var(--teal)" opacity="0.8" rx="2"/><text x="189.1" y="35.0" fill="var(--teal)" font-size="9.5" font-weight="800" text-anchor="middle">+2</text><rect x="207.4" y="118" width="10.5" height="126" fill="var(--shade)" opacity="0.45"/><rect x="217.9" y="60.0" width="43.3" height="10.5" fill="var(--gold)" opacity="0.8" rx="2"/><text x="240.1" y="80.5" fill="var(--gold)" font-size="9.5" font-weight="800" text-anchor="middle">-1</text><text x="240.1" y="130" font-size="8.5" text-anchor="middle"><tspan fill="var(--teal)" font-weight="700">2</tspan><tspan fill="var(--muted2)">&#8211;</tspan><tspan fill="var(--gold)" font-weight="700">3</tspan></text><rect x="262.2" y="118" width="39.7" height="126" fill="var(--shade)" opacity="0.45"/><rect x="262.2" y="18.0" width="38.7" height="42.0" fill="var(--teal)" opacity="0.8" rx="2"/><text x="282.1" y="14.0" fill="var(--teal)" font-size="9.5" font-weight="800" text-anchor="middle">+4</text><rect x="301.9" y="18.0" width="41.2" height="42.0" fill="var(--teal)" opacity="0.8" rx="2"/><text x="323.0" y="14.0" fill="var(--teal)" font-size="9.5" font-weight="800" text-anchor="middle">+4</text><text x="323.0" y="130" font-size="8.5" text-anchor="middle"><tspan fill="var(--teal)" font-weight="700">4</tspan><tspan fill="var(--muted2)">&#8211;</tspan><tspan fill="var(--gold)" font-weight="700">0</tspan></text><rect x="344.1" y="118" width="62.0" height="126" fill="var(--shade)" opacity="0.45"/><rect x="344.1" y="60.0" width="61.0" height="10.5" fill="var(--gold)" opacity="0.8" rx="2"/><text x="375.1" y="80.5" fill="var(--gold)" font-size="9.5" font-weight="800" text-anchor="middle">-1</text><text x="375.1" y="130" font-size="8.5" text-anchor="middle"><tspan fill="var(--teal)" font-weight="700">8</tspan><tspan fill="var(--muted2)">&#8211;</tspan><tspan fill="var(--gold)" font-weight="700">9</tspan></text><rect x="406.1" y="28.5" width="97.8" height="31.5" fill="var(--teal)" opacity="0.8" rx="2"/><text x="455.5" y="24.5" fill="var(--teal)" font-size="9.5" font-weight="800" text-anchor="middle">+3</text><text x="455.5" y="130" font-size="8.5" text-anchor="middle"><tspan fill="var(--teal)" font-weight="700">10</tspan><tspan fill="var(--muted2)">&#8211;</tspan><tspan fill="var(--gold)" font-weight="700">7</tspan></text><rect x="504.9" y="118" width="40.0" height="126" fill="var(--shade)" opacity="0.45"/><rect x="504.9" y="49.5" width="39.0" height="10.5" fill="var(--teal)" opacity="0.8" rx="2"/><text x="524.9" y="45.5" fill="var(--teal)" font-size="9.5" font-weight="800" text-anchor="middle">+1</text><text x="524.9" y="130" font-size="8.5" text-anchor="middle"><tspan fill="var(--teal)" font-weight="700">6</tspan><tspan fill="var(--muted2)">&#8211;</tspan><tspan fill="var(--gold)" font-weight="700">5</tspan></text><rect x="544.9" y="60.0" width="21.4" height="42.0" fill="var(--gold)" opacity="0.8" rx="2"/><text x="556.1" y="112.0" fill="var(--gold)" font-size="9.5" font-weight="800" text-anchor="middle">-4</text><rect x="567.2" y="118" width="72.5" height="126" fill="var(--shade)" opacity="0.45"/><rect x="567.2" y="28.5" width="71.5" height="31.5" fill="var(--teal)" opacity="0.8" rx="2"/><text x="603.5" y="24.5" fill="var(--teal)" font-size="9.5" font-weight="800" text-anchor="middle">+3</text><text x="603.5" y="130" font-size="8.5" text-anchor="middle"><tspan fill="var(--teal)" font-weight="700">7</tspan><tspan fill="var(--muted2)">&#8211;</tspan><tspan fill="var(--gold)" font-weight="700">4</tspan></text><rect x="639.7" y="60.0" width="65.3" height="31.5" fill="var(--gold)" opacity="0.8" rx="2"/><text x="672.9" y="101.5" fill="var(--gold)" font-size="9.5" font-weight="800" text-anchor="middle">-3</text><text x="672.9" y="130" font-size="8.5" text-anchor="middle"><tspan fill="var(--teal)" font-weight="700">2</tspan><tspan fill="var(--muted2)">&#8211;</tspan><tspan fill="var(--gold)" font-weight="700">5</tspan></text><rect x="706.0" y="118" width="44.0" height="126" fill="var(--shade)" opacity="0.45"/><rect x="706.0" y="60.0" width="43.0" height="21.0" fill="var(--gold)" opacity="0.8" rx="2"/><text x="728.0" y="91.0" fill="var(--gold)" font-size="9.5" font-weight="800" text-anchor="middle">-2</text><text x="728.0" y="130" font-size="8.5" text-anchor="middle"><tspan fill="var(--teal)" font-weight="700">4</tspan><tspan fill="var(--muted2)">&#8211;</tspan><tspan fill="var(--gold)" font-weight="700">6</tspan></text><text x="52" y="144" fill="var(--ink)" font-size="10" font-weight="700" text-anchor="end">Josh</text><rect x="60.5" y="136" width="109.7" height="10" rx="3" fill="var(--teal)" opacity="0.55"/><rect x="262.7" y="136" width="38.7" height="10" rx="3" fill="var(--teal)" opacity="0.55"/><rect x="302.4" y="136" width="41.2" height="10" rx="3" fill="var(--teal)" opacity="0.55"/><rect x="406.6" y="136" width="97.8" height="10" rx="3" fill="var(--teal)" opacity="0.55"/><rect x="567.7" y="136" width="71.5" height="10" rx="3" fill="var(--teal)" opacity="0.55"/><rect x="640.2" y="136" width="65.3" height="10" rx="3" fill="var(--teal)" opacity="0.55"/><text x="52" y="159" fill="var(--ink)" font-size="10" font-weight="700" text-anchor="end">Collin</text><rect x="60.5" y="151" width="109.7" height="10" rx="3" fill="var(--teal)" opacity="0.55"/><rect x="171.2" y="151" width="35.8" height="10" rx="3" fill="var(--teal)" opacity="0.55"/><rect x="218.4" y="151" width="43.3" height="10" rx="3" fill="var(--teal)" opacity="0.55"/><rect x="262.7" y="151" width="38.7" height="10" rx="3" fill="var(--teal)" opacity="0.55"/><rect x="302.4" y="151" width="41.2" height="10" rx="3" fill="var(--teal)" opacity="0.55"/><rect x="344.6" y="151" width="61.0" height="10" rx="3" fill="var(--teal)" opacity="0.55"/><rect x="406.6" y="151" width="97.8" height="10" rx="3" fill="var(--teal)" opacity="0.55"/><rect x="505.4" y="151" width="39.0" height="10" rx="3" fill="var(--teal)" opacity="0.55"/><rect x="567.7" y="151" width="71.5" height="10" rx="3" fill="var(--teal)" opacity="0.55"/><rect x="640.2" y="151" width="65.3" height="10" rx="3" fill="var(--teal)" opacity="0.55"/><rect x="706.5" y="151" width="43.0" height="10" rx="3" fill="var(--teal)" opacity="0.55"/><text x="52" y="174" fill="var(--ink)" font-size="10" font-weight="700" text-anchor="end">Will</text><rect x="60.5" y="166" width="109.7" height="10" rx="3" fill="var(--teal)" opacity="0.55"/><rect x="171.2" y="166" width="35.8" height="10" rx="3" fill="var(--teal)" opacity="0.55"/><rect x="207.9" y="166" width="9.5" height="10" rx="3" fill="var(--teal)" opacity="0.55"/><rect x="262.7" y="166" width="38.7" height="10" rx="3" fill="var(--teal)" opacity="0.55"/><rect x="302.4" y="166" width="41.2" height="10" rx="3" fill="var(--teal)" opacity="0.55"/><rect x="344.6" y="166" width="61.0" height="10" rx="3" fill="var(--teal)" opacity="0.55"/><rect x="406.6" y="166" width="97.8" height="10" rx="3" fill="var(--teal)" opacity="0.55"/><rect x="640.2" y="166" width="65.3" height="10" rx="3" fill="var(--teal)" opacity="0.55"/><rect x="706.5" y="166" width="43.0" height="10" rx="3" fill="var(--teal)" opacity="0.55"/><text x="52" y="189" fill="var(--ink)" font-size="10" font-weight="700" text-anchor="end">Miles</text><rect x="60.5" y="181" width="109.7" height="10" rx="3" fill="var(--teal)" opacity="0.55"/><rect x="171.2" y="181" width="35.8" height="10" rx="3" fill="var(--teal)" opacity="0.55"/><rect x="207.9" y="181" width="9.5" height="10" rx="3" fill="var(--teal)" opacity="0.55"/><rect x="218.4" y="181" width="43.3" height="10" rx="3" fill="var(--teal)" opacity="0.55"/><rect x="302.4" y="181" width="41.2" height="10" rx="3" fill="var(--teal)" opacity="0.55"/><rect x="344.6" y="181" width="61.0" height="10" rx="3" fill="var(--teal)" opacity="0.55"/><rect x="406.6" y="181" width="97.8" height="10" rx="3" fill="var(--teal)" opacity="0.55"/><rect x="505.4" y="181" width="39.0" height="10" rx="3" fill="var(--teal)" opacity="0.55"/><rect x="545.4" y="181" width="21.4" height="10" rx="3" fill="var(--teal)" opacity="0.55"/><rect x="567.7" y="181" width="71.5" height="10" rx="3" fill="var(--teal)" opacity="0.55"/><rect x="640.2" y="181" width="65.3" height="10" rx="3" fill="var(--teal)" opacity="0.55"/><rect x="706.5" y="181" width="43.0" height="10" rx="3" fill="var(--teal)" opacity="0.55"/><text x="52" y="204" fill="var(--ink)" font-size="10" font-weight="700" text-anchor="end">Xia</text><rect x="60.5" y="196" width="109.7" height="10" rx="3" fill="var(--teal)" opacity="0.55"/><rect x="171.2" y="196" width="35.8" height="10" rx="3" fill="var(--teal)" opacity="0.55"/><rect x="207.9" y="196" width="9.5" height="10" rx="3" fill="var(--teal)" opacity="0.55"/><rect x="218.4" y="196" width="43.3" height="10" rx="3" fill="var(--teal)" opacity="0.55"/><rect x="344.6" y="196" width="61.0" height="10" rx="3" fill="var(--teal)" opacity="0.55"/><rect x="406.6" y="196" width="97.8" height="10" rx="3" fill="var(--teal)" opacity="0.55"/><rect x="505.4" y="196" width="39.0" height="10" rx="3" fill="var(--teal)" opacity="0.55"/><rect x="545.4" y="196" width="21.4" height="10" rx="3" fill="var(--teal)" opacity="0.55"/><rect x="567.7" y="196" width="71.5" height="10" rx="3" fill="var(--teal)" opacity="0.55"/><rect x="640.2" y="196" width="65.3" height="10" rx="3" fill="var(--teal)" opacity="0.55"/><rect x="706.5" y="196" width="43.0" height="10" rx="3" fill="var(--teal)" opacity="0.55"/><text x="52" y="219" fill="var(--ink)" font-size="10" font-weight="700" text-anchor="end">Mavric</text><rect x="171.2" y="211" width="35.8" height="10" rx="3" fill="var(--teal)" opacity="0.55"/><rect x="207.9" y="211" width="9.5" height="10" rx="3" fill="var(--teal)" opacity="0.55"/><rect x="218.4" y="211" width="43.3" height="10" rx="3" fill="var(--teal)" opacity="0.55"/><rect x="262.7" y="211" width="38.7" height="10" rx="3" fill="var(--teal)" opacity="0.55"/><rect x="344.6" y="211" width="61.0" height="10" rx="3" fill="var(--teal)" opacity="0.55"/><rect x="505.4" y="211" width="39.0" height="10" rx="3" fill="var(--teal)" opacity="0.55"/><rect x="545.4" y="211" width="21.4" height="10" rx="3" fill="var(--teal)" opacity="0.55"/><rect x="567.7" y="211" width="71.5" height="10" rx="3" fill="var(--teal)" opacity="0.55"/><rect x="706.5" y="211" width="43.0" height="10" rx="3" fill="var(--teal)" opacity="0.55"/><text x="52" y="234" fill="var(--ink)" font-size="10" font-weight="700" text-anchor="end">Nash</text><rect x="207.9" y="226" width="9.5" height="10" rx="3" fill="var(--teal)" opacity="0.55"/><rect x="218.4" y="226" width="43.3" height="10" rx="3" fill="var(--teal)" opacity="0.55"/><rect x="262.7" y="226" width="38.7" height="10" rx="3" fill="var(--teal)" opacity="0.55"/><rect x="505.4" y="226" width="39.0" height="10" rx="3" fill="var(--teal)" opacity="0.55"/><rect x="545.4" y="226" width="21.4" height="10" rx="3" fill="var(--teal)" opacity="0.55"/><text x="52" y="249" fill="var(--ink)" font-size="10" font-weight="700" text-anchor="end">Cooper</text><rect x="302.4" y="241" width="41.2" height="10" rx="3" fill="var(--teal)" opacity="0.55"/><rect x="545.4" y="241" width="21.4" height="10" rx="3" fill="var(--teal)" opacity="0.55"/></svg></div>
+  </div>
+
+  <div class="pad" style="padding-top:12px;padding-bottom:6px">
+    <h2 class="sec" style="margin-top:0">Lineups &mdash; Combined Across the Game</h2>
+    <table>
+      <thead><tr><th style="text-align:left">Lineup</th><th>Stints</th><th>Minutes</th><th class="teal">Home</th><th class="gold">Away</th><th>Net</th></tr></thead>
+      <tbody><tr><td class="lab" style="text-align:left;font-weight:700;font-size:10.5px">Collin &middot; Josh &middot; Miles &middot; Will &middot; Xia</td><td>3</td><td>12:45</td><td><b class="teal">18</b></td><td><b class="gold">14</b></td><td><b class="teal">+4</b></td></tr><tr><td class="lab" style="text-align:left;font-weight:700;font-size:10.5px">Collin &middot; Mavric &middot; Miles &middot; Will &middot; Xia</td><td>3</td><td>6:36</td><td><b class="teal">16</b></td><td><b class="gold">17</b></td><td><b class="gold">-1</b></td></tr><tr><td class="lab" style="text-align:left;font-weight:700;font-size:10.5px">Collin &middot; Mavric &middot; Miles &middot; Nash &middot; Xia</td><td>2</td><td>3:54</td><td><b class="teal">8</b></td><td><b class="gold">8</b></td><td><b class="teal">0</b></td></tr><tr><td class="lab" style="text-align:left;font-weight:700;font-size:10.5px">Collin &middot; Josh &middot; Mavric &middot; Miles &middot; Xia</td><td>1</td><td>3:21</td><td><b class="teal">7</b></td><td><b class="gold">4</b></td><td><b class="teal">+3</b></td></tr><tr><td class="lab" style="text-align:left;font-weight:700;font-size:10.5px">Collin &middot; Cooper &middot; Josh &middot; Miles &middot; Will</td><td>1</td><td>1:57</td><td><b class="teal">4</b></td><td><b class="gold">0</b></td><td><b class="teal">+4</b></td></tr><tr><td class="lab" style="text-align:left;font-weight:700;font-size:10.5px">Collin &middot; Josh &middot; Mavric &middot; Nash &middot; Will</td><td>1</td><td>1:50</td><td><b class="teal">6</b></td><td><b class="gold">2</b></td><td><b class="teal">+4</b></td></tr><tr><td class="lab" style="text-align:left;font-weight:700;font-size:10.5px">Cooper &middot; Mavric &middot; Miles &middot; Nash &middot; Xia</td><td>1</td><td>1:02</td><td><b class="teal">3</b></td><td><b class="gold">7</b></td><td><b class="gold">-4</b></td></tr><tr><td class="lab" style="text-align:left;font-weight:700;font-size:10.5px">Mavric &middot; Miles &middot; Nash &middot; Will &middot; Xia</td><td>1</td><td>0:29</td><td><b class="teal">0</b></td><td><b class="gold">0</b></td><td><b class="teal">0</b></td></tr></tbody>
+    </table>
+    <div class="muted2" style="font-size:10px;margin-top:8px">Identical five-man groups combined across all their stretches on the floor together. Small samples &mdash; a lineup that played 90 seconds can swing wildly.</div>
+  </div>
+
+  <div class="foot"><span>Player tracking via Sub In/Out events</span><span>Hoop Rhythm Tracker &nbsp;&middot;&nbsp; Page 3 of 3</span></div>
+</div>
+
+
+<script>
+
+var HOME_NAME="Aliso", AWAY_NAME="Ghar";
+var MARGIN=[[0, 0], [65, 2], [143, 0], [250, 2], [295, 4], [332, 6], [370, 4], [394, 6], [438, 5], [462, 3], [540, 5], [600, 3], [620, 5], [636, 7], [668, 9], [739, 11], [767, 13], [788, 12], [788, 11], [819, 14], [841, 12], [864, 15], [901, 12], [932, 10], [944, 12], [977, 9], [1004, 11], [1074, 13], [1118, 15], [1118, 16], [1134, 15], [1134, 14], [1177, 17], [1215, 15], [1247, 17], [1265, 14], [1275, 16], [1284, 14], [1302, 16], [1345, 15], [1345, 14], [1368, 12], [1368, 11], [1376, 14], [1386, 13], [1386, 12], [1407, 13], [1473, 15], [1506, 12], [1532, 14], [1541, 13], [1573, 15], [1612, 17], [1679, 14], [1777, 12], [1792, 13], [1792, 14], [1890, 11], [1907, 12], [1907, 13], [1914, 10]];
+var MOM={tMax:1914,mMin:-2,mMax:18,grid:[-2, 0, 2, 4, 6, 8, 10, 12, 14, 16, 18],seps:[485, 960, 1443],labels:[["Q1", 242.5], ["Q2", 722.5], ["Q3", 1201.5], ["Q4", 1678.5]],finalM:10};
+var CONV={"Q1": [33, 29], "Q2": [64, 36], "Q3": [62, 57], "Q4": [50, 50]};
+var DONUTS=[["Q1", 47, 53, "8:05"], ["Q2", 37, 63, "7:55"], ["Q3", 45, 55, "8:03"], ["Q4", 63, 37, "7:51"]];
+var POSS={"Q1": [{"q": "Q1", "t": "HOME", "m": "X", "s": 30}, {"q": "Q1", "t": "AWAY", "m": "X", "s": 52}, {"q": "Q1", "t": "HOME", "m": "2", "s": 65}, {"q": "Q1", "t": "AWAY", "m": "X", "s": 108}, {"q": "Q1", "t": "HOME", "m": "X", "s": 119}, {"q": "Q1", "t": "AWAY", "m": "X", "s": 128}, {"q": "Q1", "t": "HOME", "m": "T", "s": 142}, {"q": "Q1", "t": "AWAY", "m": "2", "s": 143}, {"q": "Q1", "t": "HOME", "m": "F", "s": 149}, {"q": "Q1", "t": "AWAY", "m": "T", "s": 178}, {"q": "Q1", "t": "HOME", "m": "X", "s": 195}, {"q": "Q1", "t": "AWAY", "m": "X", "s": 214}, {"q": "Q1", "t": "HOME", "m": "X", "s": 239}, {"q": "Q1", "t": "AWAY", "m": "T", "s": 247}, {"q": "Q1", "t": "HOME", "m": "2", "s": 250}, {"q": "Q1", "t": "AWAY", "m": "T", "s": 281}, {"q": "Q1", "t": "HOME", "m": "2", "s": 295}, {"q": "Q1", "t": "AWAY", "m": "X", "s": 320}, {"q": "Q1", "t": "HOME", "m": "2", "s": 332}, {"q": "Q1", "t": "AWAY", "m": "T", "s": 349}, {"q": "Q1", "t": "HOME", "m": "X", "s": 365}, {"q": "Q1", "t": "AWAY", "m": "2", "s": 370}, {"q": "Q1", "t": "HOME", "m": "2", "s": 394}, {"q": "Q1", "t": "AWAY", "m": "T", "s": 409}, {"q": "Q1", "t": "HOME", "m": "X", "s": 430}, {"q": "Q1", "t": "AWAY", "m": "1", "s": 438}, {"q": "Q1", "t": "HOME", "m": "X", "s": 457}, {"q": "Q1", "t": "AWAY", "m": "2", "s": 462}, {"q": "Q1", "t": "HOME", "m": "T", "s": 474}], "Q2": [{"q": "Q2", "t": "AWAY", "m": "X", "s": 501}, {"q": "Q2", "t": "HOME", "m": "T", "s": 515}, {"q": "Q2", "t": "AWAY", "m": "T", "s": 524}, {"q": "Q2", "t": "HOME", "m": "2", "s": 540}, {"q": "Q2", "t": "AWAY", "m": "T", "s": 570}, {"q": "Q2", "t": "HOME", "m": "T", "s": 582}, {"q": "Q2", "t": "AWAY", "m": "2", "s": 600}, {"q": "Q2", "t": "HOME", "m": "2", "s": 620}, {"q": "Q2", "t": "AWAY", "m": "X", "s": 632}, {"q": "Q2", "t": "HOME", "m": "2", "s": 636}, {"q": "Q2", "t": "AWAY", "m": "T", "s": 648}, {"q": "Q2", "t": "HOME", "m": "2", "s": 668}, {"q": "Q2", "t": "AWAY", "m": "T", "s": 674}, {"q": "Q2", "t": "HOME", "m": "X", "s": 693}, {"q": "Q2", "t": "AWAY", "m": "X", "s": 718}, {"q": "Q2", "t": "HOME", "m": "T", "s": 727}, {"q": "Q2", "t": "AWAY", "m": "T", "s": 734}, {"q": "Q2", "t": "HOME", "m": "2", "s": 739}, {"q": "Q2", "t": "AWAY", "m": "T", "s": 765}, {"q": "Q2", "t": "HOME", "m": "2", "s": 767}, {"q": "Q2", "t": "AWAY", "m": "2", "s": 788}, {"q": "Q2", "t": "HOME", "m": "3", "s": 819}, {"q": "Q2", "t": "AWAY", "m": "2", "s": 841}, {"q": "Q2", "t": "HOME", "m": "3", "s": 864}, {"q": "Q2", "t": "AWAY", "m": "3", "s": 901}, {"q": "Q2", "t": "HOME", "m": "X", "s": 929}, {"q": "Q2", "t": "AWAY", "m": "2", "s": 932}, {"q": "Q2", "t": "HOME", "m": "2", "s": 944}], "Q3": [{"q": "Q3", "t": "AWAY", "m": "3", "s": 977}, {"q": "Q3", "t": "HOME", "m": "2", "s": 1004}, {"q": "Q3", "t": "AWAY", "m": "X", "s": 1035}, {"q": "Q3", "t": "HOME", "m": "T", "s": 1051}, {"q": "Q3", "t": "AWAY", "m": "T", "s": 1067}, {"q": "Q3", "t": "HOME", "m": "2", "s": 1074}, {"q": "Q3", "t": "AWAY", "m": "X", "s": 1115}, {"q": "Q3", "t": "HOME", "m": "3", "s": 1118}, {"q": "Q3", "t": "AWAY", "m": "2", "s": 1134}, {"q": "Q3", "t": "HOME", "m": "3", "s": 1177}, {"q": "Q3", "t": "AWAY", "m": "X", "s": 1198}, {"q": "Q3", "t": "HOME", "m": "X", "s": 1211}, {"q": "Q3", "t": "AWAY", "m": "2", "s": 1215}, {"q": "Q3", "t": "HOME", "m": "2", "s": 1247}, {"q": "Q3", "t": "AWAY", "m": "3", "s": 1265}, {"q": "Q3", "t": "HOME", "m": "2", "s": 1275}, {"q": "Q3", "t": "AWAY", "m": "2", "s": 1284}, {"q": "Q3", "t": "HOME", "m": "T", "s": 1296}, {"q": "Q3", "t": "AWAY", "m": "T", "s": 1300}, {"q": "Q3", "t": "HOME", "m": "2", "s": 1302}, {"q": "Q3", "t": "AWAY", "m": "X", "s": 1336}, {"q": "Q3", "t": "HOME", "m": "X", "s": 1341}, {"q": "Q3", "t": "AWAY", "m": "2", "s": 1345}, {"q": "Q3", "t": "HOME", "m": "X", "s": 1361}, {"q": "Q3", "t": "AWAY", "m": "3", "s": 1368}, {"q": "Q3", "t": "HOME", "m": "4", "s": 1376}, {"q": "Q3", "t": "AWAY", "m": "2", "s": 1386}], "Q4": [{"q": "Q4", "t": "HOME", "m": "2", "s": 1473}, {"q": "Q4", "t": "AWAY", "m": "3", "s": 1506}, {"q": "Q4", "t": "HOME", "m": "2", "s": 1532}, {"q": "Q4", "t": "AWAY", "m": "1", "s": 1541}, {"q": "Q4", "t": "HOME", "m": "2", "s": 1573}, {"q": "Q4", "t": "AWAY", "m": "X", "s": 1593}, {"q": "Q4", "t": "HOME", "m": "2", "s": 1612}, {"q": "Q4", "t": "AWAY", "m": "X", "s": 1640}, {"q": "Q4", "t": "HOME", "m": "T", "s": 1667}, {"q": "Q4", "t": "AWAY", "m": "3", "s": 1679}, {"q": "Q4", "t": "HOME", "m": "X", "s": 1732}, {"q": "Q4", "t": "AWAY", "m": "T", "s": 1738}, {"q": "Q4", "t": "HOME", "m": "X", "s": 1772}, {"q": "Q4", "t": "AWAY", "m": "2", "s": 1777}, {"q": "Q4", "t": "HOME", "m": "2", "s": 1792}, {"q": "Q4", "t": "AWAY", "m": "T", "s": 1802}, {"q": "Q4", "t": "HOME", "m": "X", "s": 1830}, {"q": "Q4", "t": "AWAY", "m": "X", "s": 1851}, {"q": "Q4", "t": "HOME", "m": "X", "s": 1860}, {"q": "Q4", "t": "AWAY", "m": "X", "s": 1868}, {"q": "Q4", "t": "HOME", "m": "T", "s": 1886}, {"q": "Q4", "t": "AWAY", "m": "3", "s": 1890}, {"q": "Q4", "t": "HOME", "m": "2", "s": 1907}, {"q": "Q4", "t": "AWAY", "m": "3", "s": 1914}]};
+var QSCORE={"Q1": [10, 7], "Q2": [20, 11], "Q3": [20, 19], "Q4": [12, 15]};
+var COURT={"HOME": {"col": "--teal", "three_val": "4 made \u00b7 12 pts", "two_val": "22 made \u00b7 44 pts", "ft_val": "6 / 7 \u00b7 86%", "fg": "26 / 46", "fgpct": 57}, "AWAY": {"col": "--gold", "three_val": "7 made \u00b7 21 pts", "two_val": "10 made \u00b7 20 pts", "ft_val": "11 / 13 \u00b7 85%", "fg": "17 / 34", "fgpct": 50}};
+var PORDER=["Q1", "Q2", "Q3", "Q4"]; var PLBL={"Q1": "Q1", "Q2": "Q2", "Q3": "Q3", "Q4": "Q4"};
+
+function cvar(n){return getComputedStyle(document.body).getPropertyValue(n).trim();}
+function drawMomentum(){
+  var svg=document.getElementById('momentum'); svg.innerHTML='';
+  var W=760,H=190,padL=58,padR=12,padT=14,padB=20, tMax=MOM.tMax,mMin=MOM.mMin,mMax=MOM.mMax;
+  var ns='http://www.w3.org/2000/svg';
+  var TEAL=cvar('--teal'),GOLD=cvar('--gold'),GRID=cvar('--grid'),AXIS=cvar('--axis'),MU=cvar('--muted2'),
+      TAREA=cvar('--tealarea'),GAREA=cvar('--goldarea'),INK=cvar('--ink');
+  function x(t){return padL+(t/tMax)*(W-padL-padR);}
+  function y(m){return padT+(1-(m-mMin)/(mMax-mMin))*(H-padT-padB);}
+  function mk(tag,a,txt){var e=document.createElementNS(ns,tag);for(var k in a)e.setAttribute(k,a[k]);if(txt!=null)e.textContent=txt;svg.appendChild(e);return e;}
+  MOM.grid.forEach(function(m){
+    mk('line',{x1:padL,x2:W-padR,y1:y(m),y2:y(m),stroke:GRID,'stroke-width':m===0?0:1});
+    if(m!==0) mk('text',{x:padL-8,y:y(m)+3,fill:MU,'font-size':9,'text-anchor':'end'},(m>0?'+':'')+m);
+  });
+  MOM.seps.forEach(function(t){mk('line',{x1:x(t),x2:x(t),y1:padT,y2:H-padB,stroke:GRID,'stroke-dasharray':'2 3'});});
+  MOM.labels.forEach(function(L){mk('text',{x:x(L[1]),y:H-6,fill:MU,'font-size':10,'text-anchor':'middle','font-weight':700},L[0]);});
+  var d='M '+x(0)+' '+y(0);
+  for(var i=1;i<MARGIN.length;i++){d+=' L '+x(MARGIN[i][0])+' '+y(MARGIN[i-1][1])+' L '+x(MARGIN[i][0])+' '+y(MARGIN[i][1]);}
+  var area=d+' L '+x(tMax)+' '+y(0)+' Z';
+  var defs=mk('defs',{});
+  function clip(id,yy,hh){var cp=document.createElementNS(ns,'clipPath');cp.setAttribute('id',id);var r=document.createElementNS(ns,'rect');r.setAttribute('x',0);r.setAttribute('y',yy);r.setAttribute('width',W);r.setAttribute('height',hh);cp.appendChild(r);defs.appendChild(cp);}
+  clip('above',padT-2,y(0)-(padT-2)); clip('below',y(0),(H-padB)-y(0));
+  mk('path',{d:area,fill:TAREA,'clip-path':'url(#above)'});
+  mk('path',{d:area,fill:GAREA,'clip-path':'url(#below)'});
+  mk('line',{x1:padL,x2:W-padR,y1:y(0),y2:y(0),stroke:AXIS,'stroke-width':1.5});
+  mk('text',{x:padL-8,y:y(0)+3,fill:INK,'font-size':9,'text-anchor':'end','font-weight':700},'TIE');
+  mk('text',{x:6,y:y(Math.min(mMax,1))+3,fill:TEAL,'font-size':9.5,'font-weight':800},'AHEAD');
+  mk('text',{x:6,y:y(Math.max(mMin,-4))+3,fill:GOLD,'font-size':9.5,'font-weight':800},'TRAILING');
+  mk('path',{d:d,fill:'none',stroke:GOLD,'stroke-width':2});
+  mk('circle',{cx:x(tMax),cy:y(MOM.finalM),r:3.5,fill:GOLD});
+  mk('text',{x:x(tMax)-4,y:y(MOM.finalM)-8,fill:GOLD,'font-size':9,'text-anchor':'end','font-weight':700},(MOM.finalM>0?'+':'')+MOM.finalM);
+  var hp=Math.max.apply(null,MARGIN.map(function(p){return p[1];}));
+  var ap=Math.min.apply(null,MARGIN.map(function(p){return p[1];}));
+  document.getElementById('momnote').textContent='Biggest lead: '+HOME_NAME+' +'+Math.max(0,hp)+' · '+AWAY_NAME+' +'+Math.max(0,-ap);
+}
+function drawDonuts(){
+  var wrap=document.getElementById('donuts'); wrap.innerHTML='';
+  var TEAL=cvar('--teal'),GOLD=cvar('--gold'),INK=cvar('--ink');
+  DONUTS.forEach(function(q){
+    var home=q[1],r=20,c=2*Math.PI*r,off=c*(1-home/100);
+    var div=document.createElement('div');div.className='donut';
+    div.innerHTML='<div class="qh">'+q[0]+'</div>'+
+      '<svg viewBox="0 0 54 54" width="52" height="52">'+
+      '<circle cx="27" cy="27" r="'+r+'" fill="none" stroke="'+GOLD+'" stroke-width="8"/>'+
+      '<circle cx="27" cy="27" r="'+r+'" fill="none" stroke="'+TEAL+'" stroke-width="8" stroke-dasharray="'+c+'" stroke-dashoffset="'+off+'" transform="rotate(-90 27 27)"/>'+
+      '<text x="27" y="30.5" text-anchor="middle" fill="'+INK+'" font-size="10.5" font-weight="800">'+q[3]+'</text></svg>'+
+      '<div class="pc"><span class="teal">'+q[1]+'%</span> <span class="muted2">·</span> <span class="gold">'+q[2]+'%</span></div>';
+    wrap.appendChild(div);
+  });
+}
+function drawConv(){
+  var wrap=document.getElementById('conv'); wrap.innerHTML='';
+  PORDER.forEach(function(q){
+    if(!CONV[q])return;
+    var h=CONV[q][0], a=CONV[q][1];
+    var hh=Math.round(h/100*70), ah=Math.round(a/100*70);
+    var div=document.createElement('div');div.className='convq';
+    div.innerHTML='<div class="convtrack">'+
+      '<div class="convbar h" style="height:'+hh+'px"><span>'+h+'%</span></div>'+
+      '<div class="convbar a" style="height:'+ah+'px"><span>'+a+'%</span></div></div>'+
+      '<div class="qh">'+(PLBL[q]||q)+'</div>';
+    wrap.appendChild(div);
+  });
+}
+function drawCourt(team){
+  var d=COURT[team], col=cvar(d.col), ink=cvar('--ink'), panel=cvar('--panel'), line=cvar('--line');
+  var light=document.body.classList.contains('light');
+  var lineCol = light ? '#3f4854' : col, outerStroke = light ? '#3f4854' : line;
+  var keyOp = light ? '0' : '0.09';
+  var oMid=light?0.8:0.55, oKey=light?0.8:0.5, o3=light?0.85:0.65, oRect=light?0.85:1;
+  function chip(y,label,val){
+    return '<rect x="26" y="'+(y-15)+'" width="188" height="30" rx="8" fill="'+panel+'" fill-opacity="0.92" stroke="'+col+'" stroke-opacity="0.55"/>'+
+      '<text x="38" y="'+(y+4)+'" fill="'+col+'" font-size="12.5" font-weight="800">'+label+'</text>'+
+      '<text x="202" y="'+(y+4)+'" text-anchor="end" fill="'+ink+'" font-size="10.5" font-weight="700">'+val+'</text>';
+  }
+  var svg='<svg viewBox="0 0 240 256" width="100%">'+
+    '<rect x="6" y="6" width="228" height="244" rx="10" fill="'+panel+'" stroke="'+outerStroke+'" stroke-opacity="'+oRect+'"/>'+
+    '<path d="M94,6 A26,26 0 0 0 146,6" fill="none" stroke="'+lineCol+'" stroke-opacity="'+oMid+'" stroke-width="1.5"/>'+
+    '<rect x="88" y="142" width="64" height="108" fill="'+col+'" fill-opacity="'+keyOp+'" stroke="'+lineCol+'" stroke-opacity="'+oKey+'" stroke-width="1.4"/>'+
+    '<circle cx="120" cy="142" r="30" fill="none" stroke="'+lineCol+'" stroke-opacity="'+oKey+'" stroke-width="1.4"/>'+
+    '<path d="M28,250 L28,134 A128,128 0 0 1 212,134 L212,250" fill="none" stroke="'+lineCol+'" stroke-opacity="'+o3+'" stroke-width="1.7"/>'+
+    '<line x1="103" y1="230" x2="137" y2="230" stroke="'+lineCol+'" stroke-width="2.4"/>'+
+    '<circle cx="120" cy="223" r="6" fill="none" stroke="'+lineCol+'" stroke-width="2"/>'+
+    chip(58,'3PT', d.three_val)+chip(128,'2PT', d.two_val)+chip(198,'FT', d.ft_val)+
+    '</svg>';
+  document.getElementById('court-'+team).innerHTML=svg;
+}
+function cellHTML(p,team){
+  if(!p || p.t!==team) return '<div class="cell"></div>';
+  var side = team==='HOME'?'h':'a';
+  if(/^\d/.test(p.m)) return '<div class="cell score '+side+'">'+p.m+'</div>';
+  if(p.m==='X') return '<div class="cell miss '+side+'">X</div>';
+  return '<div class="cell ev '+side+'">'+p.m+'</div>';
+}
+function buildFlow(){
+  var flow=document.getElementById('flow'); flow.innerHTML='';
+  PORDER.forEach(function(q){
+    var seq=POSS[q]; if(!seq)return;
+    var hpts=QSCORE[q][0], apts=QSCORE[q][1];
+    var hc=seq.filter(function(p){return p.t==='HOME'}).length;
+    var ac=seq.filter(function(p){return p.t==='AWAY'}).length;
+    var top='',bot='';
+    seq.forEach(function(p){ top+=cellHTML(p,'HOME'); bot+=cellHTML(p,'AWAY'); });
+    var diff=hpts-apts;
+    var dcls=diff>0?'teal':(diff<0?'gold':'muted2');
+    var dtxt=diff===0?'Even':((diff>0?'+':'−')+Math.abs(diff));
+    var blk=document.createElement('div');blk.className='qblock';
+    blk.innerHTML='<div class="qbhead"><span class="ql">'+(PLBL[q]||q)+'</span>'+
+      '<div style="text-align:right">'+
+        '<div class="qs"><span class="teal">'+HOME_NAME+' '+hpts+'</span> &ndash; <span class="gold">'+apts+'</span> '+AWAY_NAME+'</div>'+
+        '<div class="qdiff">margin (H&minus;A) <b class="'+dcls+'">'+dtxt+'</b></div>'+
+      '</div></div>'+
+      '<div class="lanes"><div class="lanetag"><div class="h">HOME</div><div class="a" style="margin-top:5px">AWAY</div></div>'+
+      '<div class="lanewrap"><div class="lane">'+top+'</div><div class="lane">'+bot+'</div></div></div>'+
+      '<div class="qbfoot"><span>'+seq.length+' possessions &nbsp;·&nbsp; HOME '+hc+' · AWAY '+ac+'</span><span>earlier &rarr; later</span></div>';
+    flow.appendChild(blk);
+  });
+}
+function fitPrint(){
+  var pageW=200*96/25.4, pageH=263*96/25.4, safety=0.985;
+  document.querySelectorAll('.sheet').forEach(function(s){
+    s.style.zoom=1; var h=s.getBoundingClientRect().height;
+    var z=Math.min(pageW/820, pageH/h)*safety; if(z<1) s.style.zoom=z;
+  });
+}
+function render(){ drawCourt('HOME'); drawCourt('AWAY'); drawMomentum(); drawDonuts(); drawConv(); buildFlow();
+  if(new URLSearchParams(location.search).get('fit')) fitPrint(); }
+(function(){
+  var p=new URLSearchParams(location.search);
+  var t=p.get('theme')||'dark';
+  document.body.className = t + (p.get('export')?' export':'');
+  document.getElementById('toggle').textContent = t==='dark' ? '☀ Light mode' : '☾ Dark mode';
+})();
+document.getElementById('toggle').addEventListener('click',function(){
+  var dark=document.body.classList.contains('dark');
+  document.body.classList.toggle('dark',!dark);
+  document.body.classList.toggle('light',dark);
+  this.textContent = dark ? '☾ Dark mode' : '☀ Light mode';
+  render();
+});
+document.getElementById('copyraw').addEventListener('click',function(){
+  var btn=this;
+  var txt=(document.getElementById('rawevents').textContent||'').trim();
+  function done(ok){
+    btn.textContent = ok ? '✓ Copied!' : 'Copy failed';
+    setTimeout(function(){ btn.textContent='⎘ Copy Raw Data'; },1600);
+  }
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(txt).then(function(){done(true);},function(){fallback();});
+  } else { fallback(); }
+  function fallback(){
+    var ta=document.createElement('textarea');
+    ta.value=txt; ta.style.position='fixed'; ta.style.opacity='0';
+    document.body.appendChild(ta); ta.select();
+    var ok=false; try{ ok=document.execCommand('copy'); }catch(e){}
+    document.body.removeChild(ta); done(ok);
+  }
+});
+render();
+</script>
+</body>
+</html>
