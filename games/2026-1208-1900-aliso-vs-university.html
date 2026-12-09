@@ -1,0 +1,1046 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=860">
+<title>Game Report</title>
+<style>
+  :root{ color-scheme: light; }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body.dark{
+    --page:#0a101b; --bg:#0d1420; --panel:#151d2c; --panel2:#1b2536;
+    --line:#26324a; --ink:#eef2f8; --muted:#93a1b8; --muted2:#6b7994;
+    --teal:#2dd4bf; --teal-ink:#04211d; --gold:#e0a53a; --gold-ink:#231704;
+    --grid:#26324a; --axis:#48566f; --empty:#111a28; --barback:#26324a;
+    --shade:rgba(45,212,191,.12); --shadow:0 12px 40px rgba(0,0,0,.25);
+    --tealarea:rgba(45,212,191,.22); --goldarea:rgba(224,165,58,.16);
+  }
+  body.light{
+    --page:#eef1f5; --bg:#ffffff; --panel:#ffffff; --panel2:#f5f7fa;
+    --line:#bcc5d1; --ink:#0e1621; --muted:#2f3a48; --muted2:#48525f;
+    --teal:#0c7f73; --teal-ink:#ffffff; --gold:#a86c15; --gold-ink:#ffffff;
+    --grid:#d6dce4; --axis:#8b95a3; --empty:#e8ecf1; --barback:#dde3ea;
+    --shade:rgba(12,127,115,.13); --shadow:0 8px 26px rgba(30,45,70,.12);
+    --tealarea:rgba(12,127,115,.15); --goldarea:rgba(168,108,21,.15);
+  }
+  body{background:var(--page);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;padding:18px;display:flex;flex-direction:column;align-items:center;gap:20px}
+  .sheet{width:820px;background:var(--bg);color:var(--ink);border-radius:18px;overflow:hidden;box-shadow:var(--shadow)}
+  .pad{padding:18px 26px}
+  .muted{color:var(--muted)} .muted2{color:var(--muted2)}
+  .teal{color:var(--teal)} .gold{color:var(--gold)}
+  .topbar{display:flex;gap:10px;justify-content:center;align-self:center;flex-wrap:wrap;margin-bottom:2px}
+  .topbtn{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:24px;padding:12px 22px;font-size:15px;font-weight:800;cursor:pointer;box-shadow:var(--shadow);text-decoration:none;display:inline-block;font-family:inherit}
+  .topbtn:hover{border-color:var(--teal)}
+  body.export .topbar{display:none}
+  .head{background:linear-gradient(135deg,color-mix(in srgb,var(--teal) 22%,transparent),transparent 55%),var(--bg);border-bottom:1px solid var(--line);padding:20px 26px}
+  .title{font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:700}
+  .gameinfo{font-size:12px;color:var(--muted);font-weight:600;margin-top:6px}
+  .score-row{display:flex;align-items:center;justify-content:space-between;margin-top:12px}
+  .team{flex:1}
+  .team .name{font-size:15px;font-weight:800;letter-spacing:.04em}
+  .team .sub{font-size:11px;color:var(--muted2);margin-top:2px}
+  .team.away{text-align:right}
+  .pts{font-size:56px;font-weight:800;line-height:1}
+  .home .pts{color:var(--teal)} .away .pts{color:var(--gold)}
+  .mid{text-align:center;padding:0 18px}
+  .mid .vs{font-size:11px;letter-spacing:.2em;color:var(--muted2);font-weight:700}
+  .mid .result{margin-top:6px;font-size:12px;font-weight:700;color:var(--rc);background:color-mix(in srgb,var(--rc) 16%,transparent);border:1px solid color-mix(in srgb,var(--rc) 40%,transparent);border-radius:20px;padding:4px 12px;display:inline-block}
+  h2.sec{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted2);font-weight:700;margin:16px 0 10px}
+  .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:11px 14px}
+  .card .lbl{font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted2);font-weight:700}
+  .card .vals{display:flex;align-items:baseline;justify-content:space-between;margin-top:7px}
+  .card .v{font-size:22px;font-weight:800}
+  .card .v.t{color:var(--teal)} .card .v.g{color:var(--gold)}
+  .card .cap{font-size:10.5px;color:var(--muted);margin-top:6px;line-height:1.35}
+  .bar{height:7px;border-radius:4px;background:var(--gold);margin-top:8px;overflow:hidden;display:flex}
+  .bar > span{display:block;height:100%;background:var(--teal)}
+  table{width:100%;border-collapse:collapse;font-size:12.5px}
+  th,td{padding:5.5px 6px;text-align:center;border-bottom:1px solid var(--line)}
+  th{font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted2);font-weight:700}
+  td.lab{text-align:left;color:var(--muted);font-weight:600}
+  tr.home td{color:var(--teal)} tr.away td{color:var(--gold)}
+  tr.home td.lab,tr.away td.lab{color:var(--muted)}
+  .winq{background:var(--shade);border-radius:4px}
+  tr.divide td{border-top:2px solid var(--line)}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:stretch}
+  .panelbox{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+  .legend{display:flex;gap:16px;font-size:11px;color:var(--muted);margin-top:4px;flex-wrap:wrap}
+  .legend i{width:10px;height:10px;border-radius:50%;display:inline-block;margin-right:5px;vertical-align:middle}
+  .courtcard{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+  .courthd{font-size:12px;font-weight:800;letter-spacing:.03em;margin-bottom:4px;display:flex;justify-content:space-between;align-items:baseline}
+  .courthd .muted2{font-weight:600;font-size:10.5px}
+  .courtsvg{text-align:center}
+  .courtsvg svg{width:100%;max-width:270px;height:auto;display:inline-block}
+  .donuts{display:flex;justify-content:space-between;gap:8px;margin-top:6px}
+  .donut{text-align:center;flex:1}
+  .donut .qh{font-size:10px;color:var(--muted2);font-weight:700;letter-spacing:.08em;margin-bottom:4px}
+  .donut .pc{font-size:10px;margin-top:4px;font-weight:700}
+  .convrow{display:flex;justify-content:space-between;gap:10px;margin-top:8px;align-items:flex-end}
+  .convq{flex:1;text-align:center}
+  .convtrack{height:78px;display:flex;align-items:flex-end;justify-content:center;gap:5px}
+  .convbar{width:16px;border-radius:4px 4px 0 0;position:relative;display:flex;justify-content:center}
+  .convbar span{position:absolute;top:-14px;font-size:9.5px;font-weight:800}
+  .convbar.h{background:var(--teal)} .convbar.h span{color:var(--teal)}
+  .convbar.a{background:var(--gold)} .convbar.a span{color:var(--gold)}
+  .convq .qh{font-size:10px;color:var(--muted2);font-weight:700;margin-top:6px}
+  .foot{border-top:1px solid var(--line);padding:13px 26px;display:flex;justify-content:space-between;font-size:10.5px;color:var(--muted2)}
+  .flow-intro{font-size:12.5px;line-height:1.5;color:var(--muted);margin-bottom:4px}
+  .qblock{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:9px 14px;margin-bottom:8px}
+  .qbhead{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px}
+  .qbhead .ql{font-size:13px;font-weight:800;letter-spacing:.04em}
+  .qbhead .qs{font-size:11px;color:var(--muted2);font-weight:600}
+  .qdiff{font-size:10px;color:var(--muted2);font-weight:600;margin-top:2px}
+  .qdiff b{font-size:12px;margin-left:2px}
+  .lanes{display:flex;align-items:center;gap:8px}
+  .lanetag{width:44px;flex:none;font-size:10px;font-weight:800;letter-spacing:.06em;color:var(--muted2)}
+  .lanetag .h{color:var(--teal)} .lanetag .a{color:var(--gold)}
+  .lanewrap{flex:1;display:flex;flex-direction:column;gap:3px;overflow:hidden}
+  .lane{display:flex;gap:3px}
+  .cell{width:17px;height:17px;flex:none;border-radius:4px;background:var(--empty);display:flex;align-items:center;justify-content:center;font-size:10.5px;font-weight:800;line-height:1}
+  .cell.score.h{background:var(--teal);color:var(--teal-ink)}
+  .cell.score.a{background:var(--gold);color:var(--gold-ink)}
+  .cell.miss.h{background:transparent;border:1.5px solid color-mix(in srgb,var(--teal) 55%,transparent);color:color-mix(in srgb,var(--teal) 80%,var(--muted))}
+  .cell.miss.a{background:transparent;border:1.5px solid color-mix(in srgb,var(--gold) 55%,transparent);color:color-mix(in srgb,var(--gold) 80%,var(--muted))}
+  .cell.ev{background:color-mix(in srgb,var(--empty) 55%,transparent);font-size:9.5px}
+  .cell.ev.h{color:color-mix(in srgb,var(--teal) 78%,var(--muted))}
+  .cell.ev.a{color:color-mix(in srgb,var(--gold) 78%,var(--muted))}
+  .qbfoot{display:flex;justify-content:space-between;font-size:10px;color:var(--muted2);margin-top:7px}
+  .lgcell{display:inline-flex;width:17px;height:17px;border-radius:4px;align-items:center;justify-content:center;font-size:10.5px;font-weight:800;vertical-align:middle;margin-right:5px}
+  .lgcell.lgev{background:color-mix(in srgb,var(--empty) 55%,transparent);color:var(--muted);border:1px solid var(--line)}
+  body.light .head{background:var(--bg)}
+  body.light .card,body.light .panelbox,body.light .courtcard,body.light .qblock{border-color:#b4bdc9}
+  body.light .title{color:#39424f}
+  body.light .cap{color:#3a4553;font-size:11px}
+  body.light table{font-size:14px}
+  body.light th,body.light td{padding:5px 6px}
+  body.light th{color:#455060}
+  body.light td.lab{color:#28323f}
+  body.light td.muted2,body.light .muted2{color:#313c4a}
+  body.light tbody td{font-weight:600}
+  body.light .cell{border:1px solid #cbd3dc;font-size:11px}
+  body.light .cell.ev{background:#e7ebf1}
+  body.light .cell.ev.h{color:var(--teal)}
+  body.light .cell.ev.a{color:var(--gold)}
+  body.light .lgcell.lgev{background:#e7ebf1;color:#39434f;border-color:#c3ccd6}
+  body.light .qbfoot,body.light .flow-intro,body.light .legend,body.light .foot{color:#3a4553}
+  @media print{
+    body{background:#fff;padding:0;gap:0}
+    .topbar{display:none}
+    .sheet{box-shadow:none;border-radius:0;page-break-after:always;transform-origin:top left}
+    .sheet:last-child{page-break-after:auto}
+    @page{size:Letter portrait;margin:8mm}
+  }
+</style>
+</head>
+<body class="dark" style="--rc:var(--teal)">
+<div class="topbar">
+  <a class="topbtn" href="https://aliso-varsity-game-reports.vercel.app/">&#9664;&nbsp; All Games</a>
+  <button id="toggle" class="topbtn">&#9728; Light mode</button>
+  <button id="copyraw" class="topbtn">&#9112; Copy Raw Data</button>
+</div>
+<script type="text/plain" id="rawevents"># Game: Aliso vs University
+# Date: Tuesday, December 8, 2026
+# Time: 7:00 PM
+# Venue: University High School
+# Home team: Aliso (HOME in the log)
+# Away team: University (AWAY in the log)
+# Format: game-clock M:SS, TEAM, event
+0:00,HOME,Sub In (Miles)
+0:00,HOME,Sub In (Will)
+0:00,HOME,Sub In (Mavric)
+0:00,HOME,Sub In (Xia)
+0:00,HOME,Sub In (Collin)
+0:21,AWAY,+2
+0:47,AWAY,Foul
+0:47,HOME,FT Made (Xia)
+0:47,HOME,FT Miss (Xia)
+0:47,AWAY,Def Reb
+1:05,AWAY,TO (forced)
+1:15,HOME,+3 (Collin)
+1:29,AWAY,+2
+1:46,HOME,+3 (Collin)
+2:19,AWAY,Missed 2
+2:19,HOME,Def Reb
+2:23,HOME,+2 (Will)
+2:36,AWAY,+2
+2:40,HOME,TO (unforced)
+2:44,HOME,Foul
+2:44,AWAY,FT Made
+2:44,AWAY,FT Made
+3:03,HOME,TO (unforced)
+3:20,AWAY,+2
+3:59,HOME,Missed 2
+4:00,AWAY,Def Reb
+4:03,AWAY,+2
+4:10,HOME,Missed 3
+4:11,AWAY,Def Reb
+4:18,AWAY,Missed 2
+4:19,HOME,Def Reb
+4:29,HOME,Missed 3
+4:30,AWAY,Def Reb
+4:36,AWAY,Missed 2
+4:36,HOME,Def Reb
+4:54,HOME,Missed 3
+4:54,HOME,Off Reb
+4:56,HOME,+3 (Mavric, 2nd chance)
+5:05,AWAY,Missed 2
+5:06,HOME,Def Reb
+5:21,HOME,TO (unforced)
+5:43,AWAY,TO (unforced)
+5:57,HOME,Missed 3
+5:57,AWAY,Def Reb
+5:58,HOME,Sub In (Henry)
+6:00,HOME,Sub In (Josh)
+6:14,AWAY,Missed 3
+6:16,AWAY,Off Reb
+6:18,AWAY,Missed 2
+6:19,HOME,Def Reb
+6:22,HOME,Missed 2
+6:23,AWAY,Def Reb
+6:25,AWAY,+2
+6:26,HOME,Sub Out (Mavric)
+6:26,HOME,Sub Out (Henry)
+6:26,HOME,Sub In (Henry)
+6:26,HOME,Sub Out (Xia)
+6:51,HOME,+3 (Miles)
+7:17,AWAY,TO (unforced)
+7:19,AWAY,Foul
+7:19,HOME,FT Miss (Miles)
+7:19,HOME,FT Made (Miles)
+7:31,HOME,Sub In (Nash)
+7:35,HOME,Sub Out (Collin)
+7:43,HOME,Sub In (Cooper)
+7:43,HOME,Sub Out (Will)
+7:44,AWAY,TO (unforced)
+7:44,HOME,Sub Out (Cooper)
+7:44,HOME,Sub In (Collin)
+8:01,HOME,Sub Out (Miles)
+8:01,HOME,Sub In (Will)
+8:04,AWAY,Foul
+8:05,AWAY,Foul
+8:09,HOME,Period Q2
+8:20,HOME,Off Foul
+8:33,AWAY,TO (unforced)
+8:43,HOME,+2
+8:43,AWAY,Foul
+8:43,HOME,FT Miss (Will)
+8:43,AWAY,Def Reb
+9:05,AWAY,TO (unforced)
+9:15,AWAY,Foul
+9:15,HOME,FT Made
+9:15,HOME,Sub Out (Josh)
+9:15,HOME,Sub In (Miles)
+9:15,HOME,FT Made
+9:25,AWAY,Missed 3
+9:25,HOME,Def Reb
+9:37,HOME,Missed 3
+9:37,AWAY,Def Reb
+9:37,AWAY,TO (unforced)
+10:10,HOME,+2 (Miles)
+10:26,AWAY,Missed 2
+10:26,AWAY,Off Reb
+10:26,HOME,Sub Out (Henry)
+10:26,HOME,Sub Out (Nash)
+10:26,HOME,Sub In (Xia)
+10:26,HOME,Sub In (Mavric)
+10:34,AWAY,Off Foul
+10:49,HOME,+2 (Miles)
+11:12,AWAY,+3
+11:44,AWAY,Foul
+11:44,HOME,FT Miss (Miles)
+11:44,HOME,FT Made (Miles)
+11:46,AWAY,TO (unforced)
+12:11,HOME,+3 (Will)
+12:26,AWAY,Missed 2
+12:26,HOME,Def Reb
+12:31,HOME,Missed 2
+12:32,HOME,Off Reb
+12:35,HOME,+2 (Collin, 2nd chance)
+12:40,AWAY,TO (unforced)
+12:47,HOME,Missed 3
+12:49,HOME,Off Reb
+12:52,HOME,TO (unforced)
+12:52,AWAY,TO (unforced)
+12:57,HOME,+3 (Collin)
+13:17,HOME,Foul
+13:17,HOME,Sub Out (Xia)
+13:17,HOME,Sub In (Cooper)
+13:19,AWAY,Missed 2
+13:20,HOME,Def Reb
+13:32,HOME,TO (unforced)
+13:32,AWAY,+2
+13:32,HOME,Foul
+13:32,AWAY,FT Miss
+13:32,HOME,Def Reb
+13:52,HOME,TO (unforced)
+13:57,AWAY,+2
+14:07,AWAY,Foul
+14:07,HOME,FT Made (Miles)
+14:07,HOME,Sub Out (Mavric)
+14:07,HOME,Sub In (Henry)
+14:07,HOME,FT Made (Miles)
+14:15,AWAY,Missed 3
+14:16,HOME,Def Reb
+14:20,HOME,+2 (Collin)
+14:30,HOME,Sub Out (Collin)
+14:30,HOME,Sub In (Mavric)
+14:30,AWAY,TO (unforced)
+14:37,HOME,Missed 2
+14:37,AWAY,Def Reb
+14:47,AWAY,+2
+15:03,HOME,+3 (Mavric)
+15:13,AWAY,TO (unforced)
+15:15,HOME,+2 (Will)
+15:26,AWAY,Missed 2
+15:27,HOME,Def Reb
+16:00,HOME,Period Q3
+16:00,HOME,Sub Out (Cooper)
+16:00,HOME,Sub In (Collin)
+16:00,HOME,Sub Out (Henry)
+16:00,HOME,Sub In (Xia)
+16:21,HOME,Missed 3
+16:22,AWAY,Def Reb
+16:25,AWAY,+2
+16:25,HOME,Foul
+16:25,AWAY,FT Miss
+16:25,AWAY,Off Reb
+16:34,AWAY,Missed 2
+16:35,AWAY,Off Reb
+16:36,AWAY,Missed 2
+16:37,HOME,Def Reb
+16:39,HOME,Off Foul
+16:56,AWAY,Missed 3
+16:57,AWAY,Off Reb
+17:02,AWAY,Missed 2
+17:03,AWAY,Off Reb
+17:10,AWAY,TO (forced)
+17:13,AWAY,Foul
+17:13,HOME,FT Miss (Miles)
+17:13,HOME,FT Made (Miles)
+17:42,HOME,Foul
+17:42,AWAY,FT Miss
+17:42,HOME,Sub Out (Xia)
+17:42,HOME,Sub In (Henry)
+17:42,AWAY,FT Made
+17:44,AWAY,Foul
+17:54,HOME,+2 (Henry)
+18:27,AWAY,TO (forced)
+18:28,AWAY,Foul
+18:39,HOME,+3 (Collin)
+18:52,AWAY,Missed 3
+18:53,HOME,Def Reb
+19:03,HOME,+2 (Henry)
+19:15,AWAY,TO (forced)
+19:17,HOME,+2 (Miles)
+19:27,AWAY,TO (forced)
+19:29,HOME,+2 (Miles)
+19:40,AWAY,Missed 3
+19:40,HOME,Def Reb
+19:53,AWAY,Foul
+19:54,HOME,TO (unforced)
+20:23,AWAY,+2
+20:36,HOME,Off Foul
+20:36,HOME,Sub Out (Miles)
+20:36,HOME,Sub In (Josh)
+21:05,AWAY,Missed 3
+21:05,HOME,Def Reb
+21:18,HOME,TO (unforced)
+21:33,AWAY,+2
+21:36,HOME,TO (unforced)
+21:53,HOME,Foul
+21:53,HOME,Sub Out (Mavric)
+21:53,HOME,Sub In (Nash)
+22:06,AWAY,TO (forced)
+22:13,HOME,Missed 3
+22:14,AWAY,Def Reb
+22:29,AWAY,Missed 2
+22:30,HOME,Def Reb
+22:36,HOME,TO (unforced)
+22:48,AWAY,+3
+23:03,AWAY,Foul
+23:03,HOME,FT Made (Nash)
+23:03,HOME,Sub Out (Henry)
+23:03,HOME,Sub In (Cooper)
+23:03,HOME,FT Miss (Nash)
+23:03,AWAY,Def Reb
+23:09,AWAY,+2
+23:53,HOME,Missed 2
+23:53,AWAY,Def Reb
+23:53,AWAY,Period Q4
+23:53,HOME,Sub In (Miles)
+23:53,HOME,Sub Out (Cooper)
+23:53,HOME,Sub Out (Collin)
+23:53,HOME,Sub In (Cooper)
+24:05,AWAY,+3
+24:14,HOME,+2 (Miles)
+24:17,AWAY,TO (unforced)
+24:33,AWAY,Foul
+24:33,HOME,Sub In (Xia)
+24:33,HOME,Sub Out (Cooper)
+24:42,HOME,+2 (Josh)
+24:49,AWAY,TO (unforced)
+25:00,HOME,Missed 2
+25:01,AWAY,Def Reb
+25:14,AWAY,Missed 2
+25:15,HOME,Def Reb
+25:31,HOME,TO (unforced)
+25:33,AWAY,Missed 2
+25:34,HOME,Def Reb
+25:55,AWAY,Foul
+26:02,HOME,Missed 2
+26:02,AWAY,Def Reb
+26:09,AWAY,Missed 2
+26:09,HOME,Def Reb
+26:10,HOME,Off Foul
+26:16,AWAY,TO (unforced)
+26:22,HOME,+2
+26:22,AWAY,Foul
+26:22,HOME,FT Made (Xia)
+26:29,AWAY,TO (forced)
+26:36,AWAY,Foul
+26:36,HOME,FT Made (Xia)
+26:36,HOME,Sub Out (Nash)
+26:36,HOME,Sub In (Henry)
+26:36,HOME,FT Made (Xia)
+26:49,AWAY,+2
+27:03,HOME,Sub Out (Henry)
+27:03,HOME,Sub In (Mavric)
+27:03,HOME,Sub Out (Will)
+27:03,HOME,Sub In (Henry)
+27:17,HOME,+2 (Henry)
+27:20,HOME,Foul
+27:31,AWAY,TO (unforced)
+27:44,HOME,Missed 3
+27:45,AWAY,Def Reb
+27:49,AWAY,+2
+27:57,HOME,+2 (Miles)
+28:24,AWAY,+2
+28:44,HOME,TO (unforced)
+28:44,HOME,Foul
+28:44,AWAY,FT Miss
+28:44,HOME,Sub Out (Miles)
+28:44,HOME,Sub Out (Josh)
+28:44,HOME,Sub In (JacobBlack)
+28:44,HOME,Sub In (Gayrett)
+28:44,AWAY,FT Miss
+28:44,HOME,Def Reb
+29:06,HOME,Missed 3
+29:07,HOME,Off Reb
+29:08,HOME,Missed 2
+29:09,AWAY,Def Reb
+29:10,HOME,Sub Out (Mavric)
+29:10,HOME,Sub In (Jack)
+29:21,AWAY,Missed 2
+29:22,HOME,Def Reb
+29:38,HOME,TO (unforced)
+29:38,HOME,Sub Out (Henry)
+29:38,HOME,Sub In (Cooper)
+30:01,AWAY,+3
+30:25,HOME,TO (unforced)
+30:37,AWAY,+2
+30:59,HOME,+3 (JacobBlack)
+31:10,AWAY,Missed 3
+31:10,AWAY,Off Reb
+31:10,HOME,Foul
+31:30,AWAY,TO (unforced)
+31:46,HOME,Missed 3
+31:46,HOME,Off Reb
+31:47,HOME,+2 (Cooper, 2nd chance)
+31:59,AWAY,+3</script>
+
+<div class="sheet">
+  <div class="head">
+    <div class="title">Game Report &nbsp;&middot;&nbsp; Full Game <span class="muted2">(4 quarters &middot; 31:59)</span></div>
+    <div class="gameinfo">Tuesday, December 8, 2026 &nbsp;·&nbsp; 7:00 PM &nbsp;·&nbsp; University High School</div>
+    <div class="score-row">
+      <div class="team home"><div class="name teal">Aliso</div><div class="sub">Home</div><div class="pts">73</div></div>
+      <div class="mid"><div class="vs">FINAL</div><div class="result">Won by 21</div></div>
+      <div class="team away"><div class="name gold">University</div><div class="sub">Away</div><div class="pts">52</div></div>
+    </div>
+  </div>
+
+  <div class="pad" style="padding-top:16px;padding-bottom:4px">
+    <h2 class="sec" style="margin-top:0">Team Totals</h2>
+    <div class="grid">
+      <div class="card"><div class="lbl">Field Goal %</div><div class="vals" style="margin-top:12px"><span class="v t">58%</span><span class="v g">47%</span></div><div class="cap" style="margin-top:14px">Aliso 26-of-45 &nbsp;·&nbsp; University 22-of-47</div></div>
+      <div class="card"><div class="lbl">Conversion <span style="text-transform:none;letter-spacing:0;color:var(--muted2);font-weight:600">(made / poss.)</span></div><div class="vals" style="margin-top:12px"><span class="v t">52%</span><span class="v g">36%</span></div><div class="cap" style="margin-top:14px">Aliso 34 of 66 poss &nbsp;·&nbsp; University 24 of 67 poss</div></div>
+      <div class="card"><div class="lbl">Time of Possession</div><div class="vals"><span class="v t">56%</span><span class="v g">44%</span></div><div class="bar"><span style="width:56%"></span></div><div class="cap">Aliso 17:55 &nbsp;·&nbsp; University 14:04 &nbsp;<span class="muted2">(of 31:59)</span></div></div>
+      <div class="card"><div class="lbl">Turnovers</div><div class="vals"><span class="v t">18</span><span class="v g">24</span></div><div class="cap" style="margin-top:11px">Unforced (errors) &nbsp; <b class="teal">18</b> &middot; <b class="gold">17</b></div><div class="cap" style="margin-top:3px">Forced by defense &nbsp; <b class="teal">0</b> &middot; <b class="gold">7</b></div></div>
+      <div class="card"><div class="lbl">Off. Reb / 2nd-Chance Pts</div><div class="vals"><span class="v t">5 <span style="font-size:12px;color:var(--muted)">/ 7</span></span><span class="v g">7 <span style="font-size:12px;color:var(--muted)">/ 0</span></span></div><div class="bar"><span style="width:42%"></span></div><div class="cap">2nd-chance pts = points scored after an offensive rebound</div></div>
+      <div class="card"><div class="lbl">Longest Scoring Run</div><div class="vals"><span class="v t">12&ndash;0</span><span class="v g">8&ndash;0</span></div><div class="bar"><span style="width:60%"></span></div><div class="cap">Best uninterrupted run by each team</div></div></div>
+  </div>
+
+  <div class="pad" style="padding-top:12px;padding-bottom:4px">
+    <h2 class="sec" style="margin-top:0">Shooting by Zone &mdash; Shot Chart</h2>
+    <div class="two">
+      <div class="courtcard">
+        <div class="courthd"><span class="teal">Aliso</span><span class="muted2">Field Goals 26 / 45 &nbsp;&middot;&nbsp; 58%</span></div>
+        <div class="courtsvg" id="court-HOME"></div>
+      </div>
+      <div class="courtcard">
+        <div class="courthd"><span class="gold">University</span><span class="muted2">Field Goals 22 / 47 &nbsp;&middot;&nbsp; 47%</span></div>
+        <div class="courtsvg" id="court-AWAY"></div>
+      </div>
+    </div>
+    <div class="muted2" style="font-size:10px;margin-top:6px">Each zone shows makes and points; free throws and overall field goals include attempts and shooting&nbsp;%. (If per-team 3-point attempts are provided, 2PT/3PT show attempts and % too.)</div>
+  </div>
+
+  <div class="pad" style="padding-top:12px;padding-bottom:4px">
+    <h2 class="sec" style="margin-top:0">Momentum &mdash; Score Margin</h2>
+    <div class="panelbox">
+      <svg id="momentum" viewBox="0 0 760 190" width="100%"></svg>
+      <div class="legend" style="justify-content:space-between;margin-top:2px">
+        <span><span class="teal" style="font-weight:800">&#9650; Above the line = Aliso ahead</span></span>
+        <span><span class="gold" style="font-weight:800">&#9660; Below the line = Aliso trailing</span></span>
+        <span class="muted2" id="momnote"></span>
+      </div>
+    </div>
+  </div>
+
+  <div class="foot"><span>Generated from live event log &nbsp;&middot;&nbsp; 239 tracked events</span><span>Hoop Rhythm Tracker &nbsp;&middot;&nbsp; Page 1 of 3</span></div>
+</div>
+
+<div class="sheet">
+  <div class="head" style="padding-bottom:16px">
+    <div class="title">Quarter Detail &amp; Possession Flow</div>
+    <div class="gameinfo">Aliso vs. University &nbsp;·&nbsp; Tuesday, December 8, 2026 &nbsp;·&nbsp; University High School</div>
+    <div class="flow-intro" style="margin-top:6px">Full quarter-by-quarter breakdown, then every possession in order.</div>
+  </div>
+
+  <div class="pad" style="padding-top:14px;padding-bottom:2px">
+    <div class="two">
+      <div class="panelbox">
+        <h2 class="sec" style="margin-top:0">Possession Time by Quarter</h2>
+        <div class="donuts" id="donuts"></div>
+        <div class="legend" style="justify-content:center;margin-top:8px"><span><i style="background:var(--teal)"></i>Aliso</span><span><i style="background:var(--gold)"></i>University</span></div>
+      </div>
+      <div class="panelbox">
+        <h2 class="sec" style="margin-top:0">Conversion by Quarter <span class="muted2" style="font-weight:600;text-transform:none;letter-spacing:0">(scoring poss / total)</span></h2>
+        <div class="convrow" id="conv"></div>
+        <div class="legend" style="justify-content:center;margin-top:6px"><span><i style="background:var(--teal)"></i>Aliso</span><span><i style="background:var(--gold)"></i>University</span></div>
+        <div class="cap" style="text-align:center;margin-top:8px">Conversion = possessions that ended in a score &divide; total possessions. 100% would mean every possession resulted in a score.</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="pad" style="padding-top:12px;padding-bottom:6px">
+    <h2 class="sec" style="margin-top:0">Quarter by Quarter</h2>
+    <div class="panelbox" style="padding:4px 14px">
+      <table>
+        <thead><tr><th style="text-align:left">&nbsp;</th><th>Q1</th><th>Q2</th><th>Q3</th><th>Q4</th><th>Final</th></tr></thead>
+        <tbody>
+          <tr class="home"><td class="lab">Aliso points</td><td class="winq">16</td><td class="winq">26</td><td class="winq">13</td><td class="winq">18</td><td><b>73</b></td></tr>
+          <tr class="away"><td class="lab">University points</td><td>14</td><td>9</td><td>12</td><td>17</td><td><b>52</b></td></tr>
+          <tr class="divide"><td class="lab">Field-goal pts (2s)</td><td class="muted2">2&ndash;12</td><td class="muted2">12&ndash;6</td><td class="muted2">8&ndash;8</td><td class="muted2">12&ndash;8</td><td class="muted2">34&ndash;34</td></tr>
+          <tr><td class="lab">Three-point pts</td><td class="muted2">12&ndash;0</td><td class="muted2">9&ndash;3</td><td class="muted2">3&ndash;3</td><td class="muted2">3&ndash;9</td><td class="muted2"><b class="teal">27</b>&ndash;15</td></tr>
+          <tr><td class="lab">Free-throw pts</td><td class="muted2">2&ndash;2</td><td class="muted2">5&ndash;0</td><td class="muted2">2&ndash;1</td><td class="muted2">3&ndash;0</td><td class="muted2">12&ndash;3</td></tr>
+          <tr class="divide"><td class="lab">Running score</td><td class="muted2">16&ndash;14</td><td class="muted2">42&ndash;23</td><td class="muted2">55&ndash;35</td><td class="muted2">73&ndash;52</td><td class="muted2">&mdash;</td></tr>
+          <tr><td class="lab">Poss. time (H&ndash;A)</td><td class="muted2">55&ndash;45</td><td class="muted2">61&ndash;39</td><td class="muted2">48&ndash;52</td><td class="muted2">61&ndash;39</td><td class="muted2">56&ndash;44</td></tr>
+          <tr><td class="lab">Aliso forced TOs</td><td class="muted2">1</td><td class="muted2">0</td><td class="teal"><b>5</b></td><td class="muted2">1</td><td class="muted2">7</td></tr>
+          <tr><td class="lab">Aliso off. rebounds</td><td class="muted2">1</td><td class="teal"><b>2</b></td><td class="muted2">0</td><td class="teal"><b>2</b></td><td class="muted2">5</td></tr></tbody>
+      </table>
+    </div>
+    <div class="muted2" style="font-size:10px;margin-top:5px">Point rows shown Aliso&ndash;University. Shaded = quarter won.</div>
+  </div>
+
+  <div class="pad" style="padding-top:10px">
+    <h2 class="sec" style="margin-top:0">Possession Flow &mdash; By Quarter</h2>
+    <div class="flow-intro">
+      Every possession in order, left to right &mdash; <b class="teal">Aliso on top</b>, <b class="gold">University on the bottom</b>. How each possession ended:
+    </div>
+    <div class="legend" style="margin-top:8px;gap:14px">
+      <span><span class="lgcell" style="background:var(--teal);color:var(--teal-ink)">2</span> Points scored (2 &middot; 3 &middot; and-1)</span>
+      <span><span class="lgcell" style="border:1.5px solid var(--teal);color:var(--teal)">X</span> Missed shot</span>
+      <span><span class="lgcell lgev">T</span> Turnover (forced/unforced)</span>
+      <span><span class="lgcell lgev">F</span> Offensive foul</span>
+      <span><span class="lgcell lgev">J</span> Jump-ball change</span>
+    </div>
+    <div id="flow" style="margin-top:10px"></div>
+  </div>
+
+  <div class="foot"><span>133 possessions &nbsp;&middot;&nbsp; Aliso 66 &nbsp;&middot;&nbsp; University 67</span><span>Hoop Rhythm Tracker &nbsp;&middot;&nbsp; Page 2 of 3</span></div>
+</div>
+
+
+<div class="sheet">
+  <div class="head" style="padding:18px 26px">
+    <div class="title">Player Impact &mdash; Who Was On the Floor</div>
+    <div class="gameinfo">Aliso vs. University &nbsp;&middot;&nbsp; Tuesday, December 8, 2026 &nbsp;&middot;&nbsp; University High School</div>
+    <div class="gameinfo" style="margin-top:2px">Floor time from sub events; net = Aliso points minus University points while that player was in.</div>
+  </div>
+
+  <div class="pad" style="padding-top:14px;padding-bottom:4px">
+    <h2 class="sec" style="margin-top:0">Floor Time &mdash; When Each Player Was In</h2>
+    <div class="panelbox"><svg viewBox="0 0 760 342" width="100%"><line x1="223.1" y1="14" x2="223.1" y2="336" stroke="var(--grid)" stroke-width="1" stroke-dasharray="3 4"/><line x1="380.2" y1="14" x2="380.2" y2="336" stroke="var(--grid)" stroke-width="1" stroke-dasharray="3 4"/><line x1="537.9" y1="14" x2="537.9" y2="336" stroke="var(--grid)" stroke-width="1" stroke-dasharray="3 4"/><text x="141.5" y="10" fill="var(--axis)" font-size="9" text-anchor="middle" font-weight="700">Q1</text><text x="301.6" y="10" fill="var(--axis)" font-size="9" text-anchor="middle" font-weight="700">Q2</text><text x="459.0" y="10" fill="var(--axis)" font-size="9" text-anchor="middle" font-weight="700">Q3</text><text x="619.0" y="10" fill="var(--axis)" font-size="9" text-anchor="middle" font-weight="700">Q4</text><text x="710" y="10" fill="var(--axis)" font-size="9" font-weight="700" text-anchor="start">TOTAL</text><text x="52" y="35" fill="var(--ink)" font-size="11" font-weight="700" text-anchor="end">Miles</text><text x="52" y="61" fill="var(--ink)" font-size="11" font-weight="700" text-anchor="end">Will</text><text x="52" y="87" fill="var(--ink)" font-size="11" font-weight="700" text-anchor="end">Henry</text><text x="52" y="113" fill="var(--ink)" font-size="11" font-weight="700" text-anchor="end">Collin</text><text x="52" y="139" fill="var(--ink)" font-size="11" font-weight="700" text-anchor="end">Mavric</text><text x="52" y="165" fill="var(--ink)" font-size="11" font-weight="700" text-anchor="end">Xia</text><text x="52" y="191" fill="var(--ink)" font-size="11" font-weight="700" text-anchor="end">Nash</text><text x="52" y="217" fill="var(--ink)" font-size="11" font-weight="700" text-anchor="end">Josh</text><text x="52" y="243" fill="var(--ink)" font-size="11" font-weight="700" text-anchor="end">Cooper</text><text x="52" y="269" fill="var(--ink)" font-size="11" font-weight="700" text-anchor="end">JacobBlack</text><text x="52" y="295" fill="var(--ink)" font-size="11" font-weight="700" text-anchor="end">Gayrett</text><text x="52" y="321" fill="var(--ink)" font-size="11" font-weight="700" text-anchor="end">Jack</text><rect x="60.0" y="26" width="160.4" height="14" rx="4" fill="var(--teal)" opacity="0.75"/><text x="140.2" y="36.5" fill="var(--teal-ink)" font-size="9" font-weight="800" text-anchor="middle">8:01</text><rect x="245.1" y="26" width="227.1" height="14" rx="4" fill="var(--teal)" opacity="0.75"/><text x="358.7" y="36.5" fill="var(--teal-ink)" font-size="9" font-weight="800" text-anchor="middle">11:21</text><rect x="537.9" y="26" width="97.1" height="14" rx="4" fill="var(--teal)" opacity="0.75"/><text x="586.4" y="36.5" fill="var(--teal-ink)" font-size="9" font-weight="800" text-anchor="middle">4:51</text><text x="710" y="36.5" fill="var(--teal)" font-size="10.5" font-weight="800" text-anchor="start">24:13</text><rect x="60.0" y="52" width="154.4" height="14" rx="4" fill="var(--teal)" opacity="0.75"/><text x="137.2" y="62.5" fill="var(--teal-ink)" font-size="9" font-weight="800" text-anchor="middle">7:43</text><rect x="220.4" y="52" width="380.9" height="14" rx="4" fill="var(--teal)" opacity="0.75"/><text x="410.8" y="62.5" fill="var(--teal-ink)" font-size="9" font-weight="800" text-anchor="middle">19:02</text><text x="710" y="62.5" fill="var(--teal)" font-size="10.5" font-weight="800" text-anchor="start">26:45</text><rect x="179.4" y="78" width="9.3" height="14" rx="4" fill="var(--teal)" opacity="0.75"/><rect x="188.7" y="78" width="80.0" height="14" rx="4" fill="var(--teal)" opacity="0.75"/><text x="228.8" y="88.5" fill="var(--teal-ink)" font-size="9" font-weight="800" text-anchor="middle">4:00</text><rect x="342.5" y="78" width="37.7" height="14" rx="4" fill="var(--teal)" opacity="0.75"/><text x="361.3" y="88.5" fill="var(--teal-ink)" font-size="9" font-weight="800" text-anchor="middle">1:53</text><rect x="414.2" y="78" width="107.1" height="14" rx="4" fill="var(--teal)" opacity="0.75"/><text x="467.7" y="88.5" fill="var(--teal-ink)" font-size="9" font-weight="800" text-anchor="middle">5:21</text><rect x="592.3" y="78" width="9.0" height="14" rx="4" fill="var(--teal)" opacity="0.75"/><rect x="601.3" y="78" width="51.7" height="14" rx="4" fill="var(--teal)" opacity="0.75"/><text x="627.1" y="88.5" fill="var(--teal-ink)" font-size="9" font-weight="800" text-anchor="middle">2:35</text><text x="710" y="88.5" fill="var(--teal)" font-size="10.5" font-weight="800" text-anchor="start">14:44</text><rect x="60.0" y="104" width="151.7" height="14" rx="4" fill="var(--teal)" opacity="0.75"/><text x="135.9" y="114.5" fill="var(--teal-ink)" font-size="9" font-weight="800" text-anchor="middle">7:35</text><rect x="214.7" y="104" width="135.4" height="14" rx="4" fill="var(--teal)" opacity="0.75"/><text x="282.4" y="114.5" fill="var(--teal-ink)" font-size="9" font-weight="800" text-anchor="middle">6:46</text><rect x="380.2" y="104" width="157.7" height="14" rx="4" fill="var(--teal)" opacity="0.75"/><text x="459.0" y="114.5" fill="var(--teal-ink)" font-size="9" font-weight="800" text-anchor="middle">7:53</text><text x="710" y="114.5" fill="var(--teal)" font-size="10.5" font-weight="800" text-anchor="start">22:14</text><rect x="60.0" y="130" width="128.7" height="14" rx="4" fill="var(--teal)" opacity="0.75"/><text x="124.4" y="140.5" fill="var(--teal-ink)" font-size="9" font-weight="800" text-anchor="middle">6:26</text><rect x="268.8" y="130" width="73.7" height="14" rx="4" fill="var(--teal)" opacity="0.75"/><text x="305.6" y="140.5" fill="var(--teal-ink)" font-size="9" font-weight="800" text-anchor="middle">3:41</text><rect x="350.2" y="130" width="147.7" height="14" rx="4" fill="var(--teal)" opacity="0.75"/><text x="424.0" y="140.5" fill="var(--teal-ink)" font-size="9" font-weight="800" text-anchor="middle">7:23</text><rect x="601.3" y="130" width="42.4" height="14" rx="4" fill="var(--teal)" opacity="0.75"/><text x="622.5" y="140.5" fill="var(--teal-ink)" font-size="9" font-weight="800" text-anchor="middle">2:07</text><text x="710" y="140.5" fill="var(--teal)" font-size="10.5" font-weight="800" text-anchor="start">19:37</text><rect x="60.0" y="156" width="128.7" height="14" rx="4" fill="var(--teal)" opacity="0.75"/><text x="124.4" y="166.5" fill="var(--teal-ink)" font-size="9" font-weight="800" text-anchor="middle">6:26</text><rect x="268.8" y="156" width="57.0" height="14" rx="4" fill="var(--teal)" opacity="0.75"/><text x="297.3" y="166.5" fill="var(--teal-ink)" font-size="9" font-weight="800" text-anchor="middle">2:51</text><rect x="380.2" y="156" width="34.0" height="14" rx="4" fill="var(--teal)" opacity="0.75"/><text x="397.2" y="166.5" fill="var(--teal-ink)" font-size="9" font-weight="800" text-anchor="middle">1:42</text><rect x="551.3" y="156" width="148.7" height="14" rx="4" fill="var(--teal)" opacity="0.75"/><text x="625.6" y="166.5" fill="var(--teal-ink)" font-size="9" font-weight="800" text-anchor="middle">7:26</text><text x="710" y="166.5" fill="var(--teal)" font-size="10.5" font-weight="800" text-anchor="start">18:25</text><rect x="210.4" y="182" width="58.4" height="14" rx="4" fill="var(--teal)" opacity="0.75"/><text x="239.6" y="192.5" fill="var(--teal-ink)" font-size="9" font-weight="800" text-anchor="middle">2:55</text><rect x="497.9" y="182" width="94.4" height="14" rx="4" fill="var(--teal)" opacity="0.75"/><text x="545.1" y="192.5" fill="var(--teal-ink)" font-size="9" font-weight="800" text-anchor="middle">4:43</text><text x="710" y="192.5" fill="var(--teal)" font-size="10.5" font-weight="800" text-anchor="start">7:38</text><rect x="180.1" y="208" width="65.0" height="14" rx="4" fill="var(--teal)" opacity="0.75"/><text x="212.6" y="218.5" fill="var(--teal-ink)" font-size="9" font-weight="800" text-anchor="middle">3:15</text><rect x="472.2" y="208" width="162.8" height="14" rx="4" fill="var(--teal)" opacity="0.75"/><text x="553.6" y="218.5" fill="var(--teal-ink)" font-size="9" font-weight="800" text-anchor="middle">8:08</text><text x="710" y="218.5" fill="var(--teal)" font-size="10.5" font-weight="800" text-anchor="start">11:23</text><rect x="214.4" y="234" width="2.0" height="14" rx="4" fill="var(--teal)" opacity="0.75"/><rect x="325.8" y="234" width="54.4" height="14" rx="4" fill="var(--teal)" opacity="0.75"/><text x="353.0" y="244.5" fill="var(--teal-ink)" font-size="9" font-weight="800" text-anchor="middle">2:43</text><rect x="521.2" y="234" width="16.7" height="14" rx="4" fill="var(--teal)" opacity="0.75"/><rect x="537.9" y="234" width="13.3" height="14" rx="4" fill="var(--teal)" opacity="0.75"/><rect x="653.0" y="234" width="47.0" height="14" rx="4" fill="var(--teal)" opacity="0.75"/><text x="676.5" y="244.5" fill="var(--teal-ink)" font-size="9" font-weight="800" text-anchor="middle">2:21</text><text x="710" y="244.5" fill="var(--teal)" font-size="10.5" font-weight="800" text-anchor="start">6:35</text><rect x="635.0" y="260" width="65.0" height="14" rx="4" fill="var(--teal)" opacity="0.75"/><text x="667.5" y="270.5" fill="var(--teal-ink)" font-size="9" font-weight="800" text-anchor="middle">3:15</text><text x="710" y="270.5" fill="var(--teal)" font-size="10.5" font-weight="800" text-anchor="start">3:15</text><rect x="635.0" y="286" width="65.0" height="14" rx="4" fill="var(--teal)" opacity="0.75"/><text x="667.5" y="296.5" fill="var(--teal-ink)" font-size="9" font-weight="800" text-anchor="middle">3:15</text><text x="710" y="296.5" fill="var(--teal)" font-size="10.5" font-weight="800" text-anchor="start">3:15</text><rect x="643.6" y="312" width="56.4" height="14" rx="4" fill="var(--teal)" opacity="0.75"/><text x="671.8" y="322.5" fill="var(--teal-ink)" font-size="9" font-weight="800" text-anchor="middle">2:49</text><text x="710" y="322.5" fill="var(--teal)" font-size="10.5" font-weight="800" text-anchor="start">2:49</text></svg></div>
+  </div>
+
+  <div class="pad" style="padding-top:12px;padding-bottom:6px">
+    <h2 class="sec" style="margin-top:0">Impact While On the Floor</h2>
+    <table>
+      <thead>
+        <tr>
+          <th style="border-bottom:none"></th><th style="border-bottom:none"></th>
+          <th style="border-bottom:none"></th>
+          <th colspan="2" style="border-bottom:none;padding:0"><div style="border-bottom:1.5px solid var(--axis);margin:0 10px;padding-bottom:4px;text-align:center">Possessions</div></th>
+          <th colspan="2" style="border-bottom:none;padding:0"><div style="border-bottom:1.5px solid var(--axis);margin:0 10px;padding-bottom:4px;text-align:center">Points</div></th>
+          <th style="border-bottom:none"></th><th style="border-bottom:none"></th>
+        </tr>
+        <tr><th style="text-align:left">Player</th><th>Minutes</th><th>Pts</th><th class="teal">Off</th><th class="gold">Def</th><th class="teal">Home</th><th class="gold">Away</th><th>Net (+/&ndash;)</th><th>Poss Win&nbsp;%</th></tr>
+      </thead>
+      <tbody><tr><td class="lab" style="text-align:left;font-weight:800">Miles</td><td>24:13</td><td><b>20</b></td><td>52</td><td>54</td><td><b class="teal">65</b></td><td><b class="gold">37</b></td><td><b class="teal">+28</b></td><td><b class="teal">62%</b></td></tr><tr><td class="lab" style="text-align:left;font-weight:800">Will</td><td>26:45</td><td><b>7</b></td><td>57</td><td>58</td><td><b class="teal">64</b></td><td><b class="gold">40</b></td><td><b class="teal">+24</b></td><td><b class="teal">60%</b></td></tr><tr><td class="lab" style="text-align:left;font-weight:800">Henry</td><td>14:44</td><td><b>6</b></td><td>30</td><td>30</td><td><b class="teal">36</b></td><td><b class="gold">18</b></td><td><b class="teal">+18</b></td><td><b class="teal">63%</b></td></tr><tr><td class="lab" style="text-align:left;font-weight:800">Collin</td><td>22:14</td><td><b>16</b></td><td>45</td><td>46</td><td><b class="teal">50</b></td><td><b class="gold">33</b></td><td><b class="teal">+17</b></td><td><b class="teal">59%</b></td></tr><tr><td class="lab" style="text-align:left;font-weight:800">Mavric</td><td>19:37</td><td><b>6</b></td><td>41</td><td>42</td><td><b class="teal">44</b></td><td><b class="gold">34</b></td><td><b class="teal">+10</b></td><td><b class="teal">54%</b></td></tr><tr><td class="lab" style="text-align:left;font-weight:800">Xia</td><td>18:25</td><td><b>4</b></td><td>38</td><td>38</td><td><b class="teal">40</b></td><td><b class="gold">33</b></td><td><b class="teal">+7</b></td><td><b class="teal">54%</b></td></tr><tr><td class="lab" style="text-align:left;font-weight:800">Nash</td><td>7:38</td><td><b>1</b></td><td>16</td><td>17</td><td><b class="teal">14</b></td><td><b class="gold">8</b></td><td><b class="teal">+6</b></td><td><b class="teal">64%</b></td></tr><tr><td class="lab" style="text-align:left;font-weight:800">Josh</td><td>11:23</td><td><b>2</b></td><td>23</td><td>24</td><td><b class="teal">20</b></td><td><b class="gold">18</b></td><td><b class="teal">+2</b></td><td><b class="teal">55%</b></td></tr><tr><td class="lab" style="text-align:left;font-weight:800">Cooper</td><td>6:35</td><td><b>2</b></td><td>14</td><td>15</td><td><b class="teal">17</b></td><td><b class="gold">19</b></td><td><b class="gold">-2</b></td><td><b class="teal">52%</b></td></tr><tr><td class="lab" style="text-align:left;font-weight:800">JacobBlack</td><td>3:15</td><td><b>3</b></td><td>6</td><td>5</td><td><b class="teal">5</b></td><td><b class="gold">8</b></td><td><b class="gold">-3</b></td><td><b class="gold">36%</b></td></tr><tr><td class="lab" style="text-align:left;font-weight:800">Gayrett</td><td>3:15</td><td><b>&mdash;</b></td><td>6</td><td>5</td><td><b class="teal">5</b></td><td><b class="gold">8</b></td><td><b class="gold">-3</b></td><td><b class="gold">36%</b></td></tr><tr><td class="lab" style="text-align:left;font-weight:800">Jack</td><td>2:49</td><td><b>&mdash;</b></td><td>4</td><td>5</td><td><b class="teal">5</b></td><td><b class="gold">8</b></td><td><b class="gold">-3</b></td><td><b class="gold">44%</b></td></tr></tbody>
+    </table>
+    <div class="muted2" style="font-size:10px;margin-top:8px">All columns count only what happened while the player was on the floor. Pts = points scored by that player (67 of 73 tagged; 6 team points logged without a scorer). Poss Win&nbsp;% = (Aliso scoring possessions + defensive stops) &divide; total possessions &mdash; the share of possessions that went Aliso&#39;s way, normalized for playing time; 50% is break-even. Net counts all team scoring while on the floor &mdash; it measures lineups, not individual scoring. One game is a small sample. Scoreboard corrections excluded.</div>
+  </div>
+
+  <div class="pad" style="padding-top:12px;padding-bottom:6px">
+    <h2 class="sec" style="margin-top:0">Net Score Margin While On the Floor &mdash; By Player</h2>
+    <div class="muted2" style="font-size:10px;margin-bottom:2px">Shaded bands = on the floor. The line moves only while the player is in; flat stretches are bench time.</div>
+    
+      <div style="margin-top:10px">
+        <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:2px">
+          <span style="font-size:12px;font-weight:800">Miles</span>
+          <span style="font-size:12px;font-weight:800"><span class="teal">65</span><span class="muted2">&ndash;</span><span class="gold">37</span>&nbsp;&nbsp;<span class="teal">net +28</span></span>
+        </div>
+        <div class="panelbox" style="padding:6px 8px">
+        <svg viewBox="0 0 760 96" width="100%">
+          <clipPath id="pc52843a"><rect x="0" y="0" width="760" height="45.0"/></clipPath>
+          <clipPath id="pc52843b"><rect x="0" y="45.0" width="760" height="51.0"/></clipPath>
+          <rect x="44.0" y="8" width="177.0" height="74" fill="var(--shade)"/><rect x="248.2" y="8" width="250.5" height="74" fill="var(--shade)"/><rect x="571.2" y="8" width="107.1" height="74" fill="var(--shade)"/><line x1="223.9" y1="8" x2="223.9" y2="82" stroke="var(--grid)" stroke-dasharray="2 3"/><line x1="397.2" y1="8" x2="397.2" y2="82" stroke="var(--grid)" stroke-dasharray="2 3"/><line x1="571.2" y1="8" x2="571.2" y2="82" stroke="var(--grid)" stroke-dasharray="2 3"/>
+          <line x1="44" y1="45.0" x2="750" y2="45.0" stroke="var(--axis)" stroke-width="1"/>
+          <text x="38" y="12.0" fill="var(--muted2)" font-size="9" text-anchor="end">+30</text>
+          <text x="38" y="48.0" fill="var(--muted2)" font-size="9" text-anchor="end">0</text>
+          <text x="38" y="84.0" fill="var(--muted2)" font-size="9" text-anchor="end">-30</text>
+          <path d="M 44.0 45.0 L 51.7 45.0 L 51.7 47.5 L 61.3 47.5 L 61.3 46.2 L 71.6 46.2 L 71.6 42.5 L 76.7 42.5 L 76.7 45.0 L 83.0 45.0 L 83.0 41.3 L 96.6 41.3 L 96.6 38.8 L 101.4 38.8 L 101.4 41.3 L 104.3 41.3 L 104.3 42.5 L 104.3 42.5 L 104.3 43.8 L 117.6 43.8 L 117.6 46.2 L 133.4 46.2 L 133.4 48.7 L 152.9 48.7 L 152.9 45.0 L 185.6 45.0 L 185.6 47.5 L 195.2 47.5 L 195.2 43.8 L 205.5 43.8 L 205.5 42.5 L 248.2 42.5 L 248.2 41.3 L 248.2 41.3 L 248.2 40.1 L 268.4 40.1 L 268.4 37.6 L 282.8 37.6 L 282.8 35.1 L 291.2 35.1 L 291.2 38.8 L 303.0 38.8 L 303.0 37.6 L 312.9 37.6 L 312.9 33.9 L 321.8 33.9 L 321.8 31.4 L 329.9 31.4 L 329.9 27.7 L 342.7 27.7 L 342.7 30.2 L 351.9 30.2 L 351.9 32.7 L 355.6 32.7 L 355.6 31.4 L 355.6 31.4 L 355.6 30.2 L 360.4 30.2 L 360.4 27.7 L 370.3 27.7 L 370.3 30.2 L 376.2 30.2 L 376.2 26.5 L 380.6 26.5 L 380.6 24.0 L 406.4 24.0 L 406.4 26.5 L 424.0 26.5 L 424.0 25.3 L 434.7 25.3 L 434.7 26.5 L 439.1 26.5 L 439.1 24.0 L 455.7 24.0 L 455.7 20.3 L 464.5 20.3 L 464.5 17.9 L 469.7 17.9 L 469.7 15.4 L 474.1 15.4 L 474.1 12.9 L 493.9 12.9 L 493.9 15.4 L 575.6 15.4 L 575.6 19.1 L 578.9 19.1 L 578.9 16.6 L 589.2 16.6 L 589.2 14.2 L 626.0 14.2 L 626.0 11.7 L 626.0 11.7 L 626.0 10.5 L 631.2 10.5 L 631.2 9.2 L 631.2 9.2 L 631.2 8.0 L 636.0 8.0 L 636.0 10.5 L 646.3 10.5 L 646.3 8.0 L 658.0 8.0 L 658.0 10.5 L 661.0 10.5 L 661.0 8.0 L 670.9 8.0 L 670.9 10.5 L 750.0 10.5 L 750.0 45.0 Z" fill="var(--tealarea)" clip-path="url(#pc52843a)"/>
+          <path d="M 44.0 45.0 L 51.7 45.0 L 51.7 47.5 L 61.3 47.5 L 61.3 46.2 L 71.6 46.2 L 71.6 42.5 L 76.7 42.5 L 76.7 45.0 L 83.0 45.0 L 83.0 41.3 L 96.6 41.3 L 96.6 38.8 L 101.4 38.8 L 101.4 41.3 L 104.3 41.3 L 104.3 42.5 L 104.3 42.5 L 104.3 43.8 L 117.6 43.8 L 117.6 46.2 L 133.4 46.2 L 133.4 48.7 L 152.9 48.7 L 152.9 45.0 L 185.6 45.0 L 185.6 47.5 L 195.2 47.5 L 195.2 43.8 L 205.5 43.8 L 205.5 42.5 L 248.2 42.5 L 248.2 41.3 L 248.2 41.3 L 248.2 40.1 L 268.4 40.1 L 268.4 37.6 L 282.8 37.6 L 282.8 35.1 L 291.2 35.1 L 291.2 38.8 L 303.0 38.8 L 303.0 37.6 L 312.9 37.6 L 312.9 33.9 L 321.8 33.9 L 321.8 31.4 L 329.9 31.4 L 329.9 27.7 L 342.7 27.7 L 342.7 30.2 L 351.9 30.2 L 351.9 32.7 L 355.6 32.7 L 355.6 31.4 L 355.6 31.4 L 355.6 30.2 L 360.4 30.2 L 360.4 27.7 L 370.3 27.7 L 370.3 30.2 L 376.2 30.2 L 376.2 26.5 L 380.6 26.5 L 380.6 24.0 L 406.4 24.0 L 406.4 26.5 L 424.0 26.5 L 424.0 25.3 L 434.7 25.3 L 434.7 26.5 L 439.1 26.5 L 439.1 24.0 L 455.7 24.0 L 455.7 20.3 L 464.5 20.3 L 464.5 17.9 L 469.7 17.9 L 469.7 15.4 L 474.1 15.4 L 474.1 12.9 L 493.9 12.9 L 493.9 15.4 L 575.6 15.4 L 575.6 19.1 L 578.9 19.1 L 578.9 16.6 L 589.2 16.6 L 589.2 14.2 L 626.0 14.2 L 626.0 11.7 L 626.0 11.7 L 626.0 10.5 L 631.2 10.5 L 631.2 9.2 L 631.2 9.2 L 631.2 8.0 L 636.0 8.0 L 636.0 10.5 L 646.3 10.5 L 646.3 8.0 L 658.0 8.0 L 658.0 10.5 L 661.0 10.5 L 661.0 8.0 L 670.9 8.0 L 670.9 10.5 L 750.0 10.5 L 750.0 45.0 Z" fill="var(--goldarea)" clip-path="url(#pc52843b)"/>
+          <path d="M 44.0 45.0 L 51.7 45.0 L 51.7 47.5 L 61.3 47.5 L 61.3 46.2 L 71.6 46.2 L 71.6 42.5 L 76.7 42.5 L 76.7 45.0 L 83.0 45.0 L 83.0 41.3 L 96.6 41.3 L 96.6 38.8 L 101.4 38.8 L 101.4 41.3 L 104.3 41.3 L 104.3 42.5 L 104.3 42.5 L 104.3 43.8 L 117.6 43.8 L 117.6 46.2 L 133.4 46.2 L 133.4 48.7 L 152.9 48.7 L 152.9 45.0 L 185.6 45.0 L 185.6 47.5 L 195.2 47.5 L 195.2 43.8 L 205.5 43.8 L 205.5 42.5 L 248.2 42.5 L 248.2 41.3 L 248.2 41.3 L 248.2 40.1 L 268.4 40.1 L 268.4 37.6 L 282.8 37.6 L 282.8 35.1 L 291.2 35.1 L 291.2 38.8 L 303.0 38.8 L 303.0 37.6 L 312.9 37.6 L 312.9 33.9 L 321.8 33.9 L 321.8 31.4 L 329.9 31.4 L 329.9 27.7 L 342.7 27.7 L 342.7 30.2 L 351.9 30.2 L 351.9 32.7 L 355.6 32.7 L 355.6 31.4 L 355.6 31.4 L 355.6 30.2 L 360.4 30.2 L 360.4 27.7 L 370.3 27.7 L 370.3 30.2 L 376.2 30.2 L 376.2 26.5 L 380.6 26.5 L 380.6 24.0 L 406.4 24.0 L 406.4 26.5 L 424.0 26.5 L 424.0 25.3 L 434.7 25.3 L 434.7 26.5 L 439.1 26.5 L 439.1 24.0 L 455.7 24.0 L 455.7 20.3 L 464.5 20.3 L 464.5 17.9 L 469.7 17.9 L 469.7 15.4 L 474.1 15.4 L 474.1 12.9 L 493.9 12.9 L 493.9 15.4 L 575.6 15.4 L 575.6 19.1 L 578.9 19.1 L 578.9 16.6 L 589.2 16.6 L 589.2 14.2 L 626.0 14.2 L 626.0 11.7 L 626.0 11.7 L 626.0 10.5 L 631.2 10.5 L 631.2 9.2 L 631.2 9.2 L 631.2 8.0 L 636.0 8.0 L 636.0 10.5 L 646.3 10.5 L 646.3 8.0 L 658.0 8.0 L 658.0 10.5 L 661.0 10.5 L 661.0 8.0 L 670.9 8.0 L 670.9 10.5 L 750.0 10.5" fill="none" stroke="var(--ink)" stroke-width="1.6"/>
+          <text x="218.0" y="17" fill="var(--teal)" font-size="9.5" font-weight="800" text-anchor="end">+2</text><text x="495.7" y="17" fill="var(--teal)" font-size="9.5" font-weight="800" text-anchor="end">+24</text><text x="675.3" y="17" fill="var(--teal)" font-size="9.5" font-weight="800" text-anchor="end">+28</text>
+        </svg>
+        </div>
+      </div>
+      <div style="margin-top:10px">
+        <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:2px">
+          <span style="font-size:12px;font-weight:800">Will</span>
+          <span style="font-size:12px;font-weight:800"><span class="teal">64</span><span class="muted2">&ndash;</span><span class="gold">40</span>&nbsp;&nbsp;<span class="teal">net +24</span></span>
+        </div>
+        <div class="panelbox" style="padding:6px 8px">
+        <svg viewBox="0 0 760 96" width="100%">
+          <clipPath id="pc30797a"><rect x="0" y="0" width="760" height="45.0"/></clipPath>
+          <clipPath id="pc30797b"><rect x="0" y="45.0" width="760" height="51.0"/></clipPath>
+          <rect x="44.0" y="8" width="170.3" height="74" fill="var(--shade)"/><rect x="221.0" y="8" width="420.1" height="74" fill="var(--shade)"/><line x1="223.9" y1="8" x2="223.9" y2="82" stroke="var(--grid)" stroke-dasharray="2 3"/><line x1="397.2" y1="8" x2="397.2" y2="82" stroke="var(--grid)" stroke-dasharray="2 3"/><line x1="571.2" y1="8" x2="571.2" y2="82" stroke="var(--grid)" stroke-dasharray="2 3"/>
+          <line x1="44" y1="45.0" x2="750" y2="45.0" stroke="var(--axis)" stroke-width="1"/>
+          <text x="38" y="12.0" fill="var(--muted2)" font-size="9" text-anchor="end">+28</text>
+          <text x="38" y="48.0" fill="var(--muted2)" font-size="9" text-anchor="end">0</text>
+          <text x="38" y="84.0" fill="var(--muted2)" font-size="9" text-anchor="end">-28</text>
+          <path d="M 44.0 45.0 L 51.7 45.0 L 51.7 47.6 L 61.3 47.6 L 61.3 46.3 L 71.6 46.3 L 71.6 42.4 L 76.7 42.4 L 76.7 45.0 L 83.0 45.0 L 83.0 41.0 L 96.6 41.0 L 96.6 38.4 L 101.4 38.4 L 101.4 41.0 L 104.3 41.0 L 104.3 42.4 L 104.3 42.4 L 104.3 43.7 L 117.6 43.7 L 117.6 46.3 L 133.4 46.3 L 133.4 49.0 L 152.9 49.0 L 152.9 45.0 L 185.6 45.0 L 185.6 47.6 L 195.2 47.6 L 195.2 43.7 L 205.5 43.7 L 205.5 42.4 L 236.4 42.4 L 236.4 39.7 L 248.2 39.7 L 248.2 38.4 L 248.2 38.4 L 248.2 37.1 L 268.4 37.1 L 268.4 34.4 L 282.8 34.4 L 282.8 31.8 L 291.2 31.8 L 291.2 35.8 L 303.0 35.8 L 303.0 34.4 L 312.9 34.4 L 312.9 30.5 L 321.8 30.5 L 321.8 27.8 L 329.9 27.8 L 329.9 23.9 L 342.7 23.9 L 342.7 26.5 L 351.9 26.5 L 351.9 29.1 L 355.6 29.1 L 355.6 27.8 L 355.6 27.8 L 355.6 26.5 L 360.4 26.5 L 360.4 23.9 L 370.3 23.9 L 370.3 26.5 L 376.2 26.5 L 376.2 22.5 L 380.6 22.5 L 380.6 19.9 L 406.4 19.9 L 406.4 22.5 L 424.0 22.5 L 424.0 21.2 L 434.7 21.2 L 434.7 22.5 L 439.1 22.5 L 439.1 19.9 L 455.7 19.9 L 455.7 15.9 L 464.5 15.9 L 464.5 13.3 L 469.7 13.3 L 469.7 10.6 L 474.1 10.6 L 474.1 8.0 L 493.9 8.0 L 493.9 10.6 L 519.7 10.6 L 519.7 13.3 L 547.3 13.3 L 547.3 17.2 L 552.8 17.2 L 552.8 15.9 L 555.0 15.9 L 555.0 18.6 L 575.6 18.6 L 575.6 22.5 L 578.9 22.5 L 578.9 19.9 L 589.2 19.9 L 589.2 17.2 L 626.0 17.2 L 626.0 14.6 L 626.0 14.6 L 626.0 13.3 L 631.2 13.3 L 631.2 12.0 L 631.2 12.0 L 631.2 10.6 L 636.0 10.6 L 636.0 13.3 L 750.0 13.3 L 750.0 45.0 Z" fill="var(--tealarea)" clip-path="url(#pc30797a)"/>
+          <path d="M 44.0 45.0 L 51.7 45.0 L 51.7 47.6 L 61.3 47.6 L 61.3 46.3 L 71.6 46.3 L 71.6 42.4 L 76.7 42.4 L 76.7 45.0 L 83.0 45.0 L 83.0 41.0 L 96.6 41.0 L 96.6 38.4 L 101.4 38.4 L 101.4 41.0 L 104.3 41.0 L 104.3 42.4 L 104.3 42.4 L 104.3 43.7 L 117.6 43.7 L 117.6 46.3 L 133.4 46.3 L 133.4 49.0 L 152.9 49.0 L 152.9 45.0 L 185.6 45.0 L 185.6 47.6 L 195.2 47.6 L 195.2 43.7 L 205.5 43.7 L 205.5 42.4 L 236.4 42.4 L 236.4 39.7 L 248.2 39.7 L 248.2 38.4 L 248.2 38.4 L 248.2 37.1 L 268.4 37.1 L 268.4 34.4 L 282.8 34.4 L 282.8 31.8 L 291.2 31.8 L 291.2 35.8 L 303.0 35.8 L 303.0 34.4 L 312.9 34.4 L 312.9 30.5 L 321.8 30.5 L 321.8 27.8 L 329.9 27.8 L 329.9 23.9 L 342.7 23.9 L 342.7 26.5 L 351.9 26.5 L 351.9 29.1 L 355.6 29.1 L 355.6 27.8 L 355.6 27.8 L 355.6 26.5 L 360.4 26.5 L 360.4 23.9 L 370.3 23.9 L 370.3 26.5 L 376.2 26.5 L 376.2 22.5 L 380.6 22.5 L 380.6 19.9 L 406.4 19.9 L 406.4 22.5 L 424.0 22.5 L 424.0 21.2 L 434.7 21.2 L 434.7 22.5 L 439.1 22.5 L 439.1 19.9 L 455.7 19.9 L 455.7 15.9 L 464.5 15.9 L 464.5 13.3 L 469.7 13.3 L 469.7 10.6 L 474.1 10.6 L 474.1 8.0 L 493.9 8.0 L 493.9 10.6 L 519.7 10.6 L 519.7 13.3 L 547.3 13.3 L 547.3 17.2 L 552.8 17.2 L 552.8 15.9 L 555.0 15.9 L 555.0 18.6 L 575.6 18.6 L 575.6 22.5 L 578.9 22.5 L 578.9 19.9 L 589.2 19.9 L 589.2 17.2 L 626.0 17.2 L 626.0 14.6 L 626.0 14.6 L 626.0 13.3 L 631.2 13.3 L 631.2 12.0 L 631.2 12.0 L 631.2 10.6 L 636.0 10.6 L 636.0 13.3 L 750.0 13.3 L 750.0 45.0 Z" fill="var(--goldarea)" clip-path="url(#pc30797b)"/>
+          <path d="M 44.0 45.0 L 51.7 45.0 L 51.7 47.6 L 61.3 47.6 L 61.3 46.3 L 71.6 46.3 L 71.6 42.4 L 76.7 42.4 L 76.7 45.0 L 83.0 45.0 L 83.0 41.0 L 96.6 41.0 L 96.6 38.4 L 101.4 38.4 L 101.4 41.0 L 104.3 41.0 L 104.3 42.4 L 104.3 42.4 L 104.3 43.7 L 117.6 43.7 L 117.6 46.3 L 133.4 46.3 L 133.4 49.0 L 152.9 49.0 L 152.9 45.0 L 185.6 45.0 L 185.6 47.6 L 195.2 47.6 L 195.2 43.7 L 205.5 43.7 L 205.5 42.4 L 236.4 42.4 L 236.4 39.7 L 248.2 39.7 L 248.2 38.4 L 248.2 38.4 L 248.2 37.1 L 268.4 37.1 L 268.4 34.4 L 282.8 34.4 L 282.8 31.8 L 291.2 31.8 L 291.2 35.8 L 303.0 35.8 L 303.0 34.4 L 312.9 34.4 L 312.9 30.5 L 321.8 30.5 L 321.8 27.8 L 329.9 27.8 L 329.9 23.9 L 342.7 23.9 L 342.7 26.5 L 351.9 26.5 L 351.9 29.1 L 355.6 29.1 L 355.6 27.8 L 355.6 27.8 L 355.6 26.5 L 360.4 26.5 L 360.4 23.9 L 370.3 23.9 L 370.3 26.5 L 376.2 26.5 L 376.2 22.5 L 380.6 22.5 L 380.6 19.9 L 406.4 19.9 L 406.4 22.5 L 424.0 22.5 L 424.0 21.2 L 434.7 21.2 L 434.7 22.5 L 439.1 22.5 L 439.1 19.9 L 455.7 19.9 L 455.7 15.9 L 464.5 15.9 L 464.5 13.3 L 469.7 13.3 L 469.7 10.6 L 474.1 10.6 L 474.1 8.0 L 493.9 8.0 L 493.9 10.6 L 519.7 10.6 L 519.7 13.3 L 547.3 13.3 L 547.3 17.2 L 552.8 17.2 L 552.8 15.9 L 555.0 15.9 L 555.0 18.6 L 575.6 18.6 L 575.6 22.5 L 578.9 22.5 L 578.9 19.9 L 589.2 19.9 L 589.2 17.2 L 626.0 17.2 L 626.0 14.6 L 626.0 14.6 L 626.0 13.3 L 631.2 13.3 L 631.2 12.0 L 631.2 12.0 L 631.2 10.6 L 636.0 10.6 L 636.0 13.3 L 750.0 13.3" fill="none" stroke="var(--ink)" stroke-width="1.6"/>
+          <text x="211.3" y="17" fill="var(--teal)" font-size="9.5" font-weight="800" text-anchor="end">+2</text><text x="638.1" y="17" fill="var(--teal)" font-size="9.5" font-weight="800" text-anchor="end">+24</text>
+        </svg>
+        </div>
+      </div>
+      <div style="margin-top:10px">
+        <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:2px">
+          <span style="font-size:12px;font-weight:800">Henry</span>
+          <span style="font-size:12px;font-weight:800"><span class="teal">36</span><span class="muted2">&ndash;</span><span class="gold">18</span>&nbsp;&nbsp;<span class="teal">net +18</span></span>
+        </div>
+        <div class="panelbox" style="padding:6px 8px">
+        <svg viewBox="0 0 760 96" width="100%">
+          <clipPath id="pc1190a"><rect x="0" y="0" width="760" height="45.0"/></clipPath>
+          <clipPath id="pc1190b"><rect x="0" y="45.0" width="760" height="51.0"/></clipPath>
+          <rect x="175.7" y="8" width="10.3" height="74" fill="var(--shade)"/><rect x="186.0" y="8" width="88.3" height="74" fill="var(--shade)"/><rect x="355.6" y="8" width="41.6" height="74" fill="var(--shade)"/><rect x="434.7" y="8" width="118.1" height="74" fill="var(--shade)"/><rect x="631.2" y="8" width="9.9" height="74" fill="var(--shade)"/><rect x="641.1" y="8" width="57.0" height="74" fill="var(--shade)"/><line x1="223.9" y1="8" x2="223.9" y2="82" stroke="var(--grid)" stroke-dasharray="2 3"/><line x1="397.2" y1="8" x2="397.2" y2="82" stroke="var(--grid)" stroke-dasharray="2 3"/><line x1="571.2" y1="8" x2="571.2" y2="82" stroke="var(--grid)" stroke-dasharray="2 3"/>
+          <line x1="44" y1="45.0" x2="750" y2="45.0" stroke="var(--axis)" stroke-width="1"/>
+          <text x="38" y="12.0" fill="var(--muted2)" font-size="9" text-anchor="end">+25</text>
+          <text x="38" y="48.0" fill="var(--muted2)" font-size="9" text-anchor="end">0</text>
+          <text x="38" y="84.0" fill="var(--muted2)" font-size="9" text-anchor="end">-25</text>
+          <path d="M 44.0 45.0 L 185.6 45.0 L 185.6 48.0 L 195.2 48.0 L 195.2 43.5 L 205.5 43.5 L 205.5 42.0 L 236.4 42.0 L 236.4 39.1 L 248.2 39.1 L 248.2 37.6 L 248.2 37.6 L 248.2 36.1 L 268.4 36.1 L 268.4 33.2 L 355.6 33.2 L 355.6 31.7 L 355.6 31.7 L 355.6 30.2 L 360.4 30.2 L 360.4 27.2 L 370.3 27.2 L 370.3 30.2 L 376.2 30.2 L 376.2 25.8 L 380.6 25.8 L 380.6 22.8 L 434.7 22.8 L 434.7 24.3 L 439.1 24.3 L 439.1 21.3 L 455.7 21.3 L 455.7 16.9 L 464.5 16.9 L 464.5 13.9 L 469.7 13.9 L 469.7 11.0 L 474.1 11.0 L 474.1 8.0 L 493.9 8.0 L 493.9 11.0 L 519.7 11.0 L 519.7 13.9 L 547.3 13.9 L 547.3 18.4 L 631.2 18.4 L 631.2 16.9 L 631.2 16.9 L 631.2 15.4 L 636.0 15.4 L 636.0 18.4 L 646.3 18.4 L 646.3 15.4 L 658.0 15.4 L 658.0 18.4 L 661.0 18.4 L 661.0 15.4 L 670.9 15.4 L 670.9 18.4 L 750.0 18.4 L 750.0 45.0 Z" fill="var(--tealarea)" clip-path="url(#pc1190a)"/>
+          <path d="M 44.0 45.0 L 185.6 45.0 L 185.6 48.0 L 195.2 48.0 L 195.2 43.5 L 205.5 43.5 L 205.5 42.0 L 236.4 42.0 L 236.4 39.1 L 248.2 39.1 L 248.2 37.6 L 248.2 37.6 L 248.2 36.1 L 268.4 36.1 L 268.4 33.2 L 355.6 33.2 L 355.6 31.7 L 355.6 31.7 L 355.6 30.2 L 360.4 30.2 L 360.4 27.2 L 370.3 27.2 L 370.3 30.2 L 376.2 30.2 L 376.2 25.8 L 380.6 25.8 L 380.6 22.8 L 434.7 22.8 L 434.7 24.3 L 439.1 24.3 L 439.1 21.3 L 455.7 21.3 L 455.7 16.9 L 464.5 16.9 L 464.5 13.9 L 469.7 13.9 L 469.7 11.0 L 474.1 11.0 L 474.1 8.0 L 493.9 8.0 L 493.9 11.0 L 519.7 11.0 L 519.7 13.9 L 547.3 13.9 L 547.3 18.4 L 631.2 18.4 L 631.2 16.9 L 631.2 16.9 L 631.2 15.4 L 636.0 15.4 L 636.0 18.4 L 646.3 18.4 L 646.3 15.4 L 658.0 15.4 L 658.0 18.4 L 661.0 18.4 L 661.0 15.4 L 670.9 15.4 L 670.9 18.4 L 750.0 18.4 L 750.0 45.0 Z" fill="var(--goldarea)" clip-path="url(#pc1190b)"/>
+          <path d="M 44.0 45.0 L 185.6 45.0 L 185.6 48.0 L 195.2 48.0 L 195.2 43.5 L 205.5 43.5 L 205.5 42.0 L 236.4 42.0 L 236.4 39.1 L 248.2 39.1 L 248.2 37.6 L 248.2 37.6 L 248.2 36.1 L 268.4 36.1 L 268.4 33.2 L 355.6 33.2 L 355.6 31.7 L 355.6 31.7 L 355.6 30.2 L 360.4 30.2 L 360.4 27.2 L 370.3 27.2 L 370.3 30.2 L 376.2 30.2 L 376.2 25.8 L 380.6 25.8 L 380.6 22.8 L 434.7 22.8 L 434.7 24.3 L 439.1 24.3 L 439.1 21.3 L 455.7 21.3 L 455.7 16.9 L 464.5 16.9 L 464.5 13.9 L 469.7 13.9 L 469.7 11.0 L 474.1 11.0 L 474.1 8.0 L 493.9 8.0 L 493.9 11.0 L 519.7 11.0 L 519.7 13.9 L 547.3 13.9 L 547.3 18.4 L 631.2 18.4 L 631.2 16.9 L 631.2 16.9 L 631.2 15.4 L 636.0 15.4 L 636.0 18.4 L 646.3 18.4 L 646.3 15.4 L 658.0 15.4 L 658.0 18.4 L 661.0 18.4 L 661.0 15.4 L 670.9 15.4 L 670.9 18.4 L 750.0 18.4" fill="none" stroke="var(--ink)" stroke-width="1.6"/>
+          <text x="183.0" y="17" fill="var(--gold)" font-size="9.5" font-weight="800" text-anchor="end">-2</text><text x="271.3" y="17" fill="var(--teal)" font-size="9.5" font-weight="800" text-anchor="end">+8</text><text x="394.2" y="17" fill="var(--teal)" font-size="9.5" font-weight="800" text-anchor="end">+15</text><text x="549.8" y="17" fill="var(--teal)" font-size="9.5" font-weight="800" text-anchor="end">+18</text><text x="638.1" y="17" fill="var(--teal)" font-size="9.5" font-weight="800" text-anchor="end">+18</text><text x="695.1" y="17" fill="var(--teal)" font-size="9.5" font-weight="800" text-anchor="end">+18</text>
+        </svg>
+        </div>
+      </div>
+      <div style="margin-top:10px">
+        <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:2px">
+          <span style="font-size:12px;font-weight:800">Collin</span>
+          <span style="font-size:12px;font-weight:800"><span class="teal">50</span><span class="muted2">&ndash;</span><span class="gold">33</span>&nbsp;&nbsp;<span class="teal">net +17</span></span>
+        </div>
+        <div class="panelbox" style="padding:6px 8px">
+        <svg viewBox="0 0 760 96" width="100%">
+          <clipPath id="pc87316a"><rect x="0" y="0" width="760" height="45.0"/></clipPath>
+          <clipPath id="pc87316b"><rect x="0" y="45.0" width="760" height="51.0"/></clipPath>
+          <rect x="44.0" y="8" width="167.4" height="74" fill="var(--shade)"/><rect x="214.7" y="8" width="149.4" height="74" fill="var(--shade)"/><rect x="397.2" y="8" width="174.0" height="74" fill="var(--shade)"/><line x1="223.9" y1="8" x2="223.9" y2="82" stroke="var(--grid)" stroke-dasharray="2 3"/><line x1="397.2" y1="8" x2="397.2" y2="82" stroke="var(--grid)" stroke-dasharray="2 3"/><line x1="571.2" y1="8" x2="571.2" y2="82" stroke="var(--grid)" stroke-dasharray="2 3"/>
+          <line x1="44" y1="45.0" x2="750" y2="45.0" stroke="var(--axis)" stroke-width="1"/>
+          <text x="38" y="12.0" fill="var(--muted2)" font-size="9" text-anchor="end">+25</text>
+          <text x="38" y="48.0" fill="var(--muted2)" font-size="9" text-anchor="end">0</text>
+          <text x="38" y="84.0" fill="var(--muted2)" font-size="9" text-anchor="end">-25</text>
+          <path d="M 44.0 45.0 L 51.7 45.0 L 51.7 48.0 L 61.3 48.0 L 61.3 46.5 L 71.6 46.5 L 71.6 42.0 L 76.7 42.0 L 76.7 45.0 L 83.0 45.0 L 83.0 40.6 L 96.6 40.6 L 96.6 37.6 L 101.4 37.6 L 101.4 40.6 L 104.3 40.6 L 104.3 42.0 L 104.3 42.0 L 104.3 43.5 L 117.6 43.5 L 117.6 46.5 L 133.4 46.5 L 133.4 49.4 L 152.9 49.4 L 152.9 45.0 L 185.6 45.0 L 185.6 48.0 L 195.2 48.0 L 195.2 43.5 L 205.5 43.5 L 205.5 42.0 L 236.4 42.0 L 236.4 39.1 L 248.2 39.1 L 248.2 37.6 L 248.2 37.6 L 248.2 36.1 L 268.4 36.1 L 268.4 33.2 L 282.8 33.2 L 282.8 30.2 L 291.2 30.2 L 291.2 34.6 L 303.0 34.6 L 303.0 33.2 L 312.9 33.2 L 312.9 28.7 L 321.8 28.7 L 321.8 25.8 L 329.9 25.8 L 329.9 21.3 L 342.7 21.3 L 342.7 24.3 L 351.9 24.3 L 351.9 27.2 L 355.6 27.2 L 355.6 25.8 L 355.6 25.8 L 355.6 24.3 L 360.4 24.3 L 360.4 21.3 L 406.4 21.3 L 406.4 24.3 L 424.0 24.3 L 424.0 22.8 L 434.7 22.8 L 434.7 24.3 L 439.1 24.3 L 439.1 21.3 L 455.7 21.3 L 455.7 16.9 L 464.5 16.9 L 464.5 13.9 L 469.7 13.9 L 469.7 11.0 L 474.1 11.0 L 474.1 8.0 L 493.9 8.0 L 493.9 11.0 L 519.7 11.0 L 519.7 13.9 L 547.3 13.9 L 547.3 18.4 L 552.8 18.4 L 552.8 16.9 L 555.0 16.9 L 555.0 19.8 L 750.0 19.8 L 750.0 45.0 Z" fill="var(--tealarea)" clip-path="url(#pc87316a)"/>
+          <path d="M 44.0 45.0 L 51.7 45.0 L 51.7 48.0 L 61.3 48.0 L 61.3 46.5 L 71.6 46.5 L 71.6 42.0 L 76.7 42.0 L 76.7 45.0 L 83.0 45.0 L 83.0 40.6 L 96.6 40.6 L 96.6 37.6 L 101.4 37.6 L 101.4 40.6 L 104.3 40.6 L 104.3 42.0 L 104.3 42.0 L 104.3 43.5 L 117.6 43.5 L 117.6 46.5 L 133.4 46.5 L 133.4 49.4 L 152.9 49.4 L 152.9 45.0 L 185.6 45.0 L 185.6 48.0 L 195.2 48.0 L 195.2 43.5 L 205.5 43.5 L 205.5 42.0 L 236.4 42.0 L 236.4 39.1 L 248.2 39.1 L 248.2 37.6 L 248.2 37.6 L 248.2 36.1 L 268.4 36.1 L 268.4 33.2 L 282.8 33.2 L 282.8 30.2 L 291.2 30.2 L 291.2 34.6 L 303.0 34.6 L 303.0 33.2 L 312.9 33.2 L 312.9 28.7 L 321.8 28.7 L 321.8 25.8 L 329.9 25.8 L 329.9 21.3 L 342.7 21.3 L 342.7 24.3 L 351.9 24.3 L 351.9 27.2 L 355.6 27.2 L 355.6 25.8 L 355.6 25.8 L 355.6 24.3 L 360.4 24.3 L 360.4 21.3 L 406.4 21.3 L 406.4 24.3 L 424.0 24.3 L 424.0 22.8 L 434.7 22.8 L 434.7 24.3 L 439.1 24.3 L 439.1 21.3 L 455.7 21.3 L 455.7 16.9 L 464.5 16.9 L 464.5 13.9 L 469.7 13.9 L 469.7 11.0 L 474.1 11.0 L 474.1 8.0 L 493.9 8.0 L 493.9 11.0 L 519.7 11.0 L 519.7 13.9 L 547.3 13.9 L 547.3 18.4 L 552.8 18.4 L 552.8 16.9 L 555.0 16.9 L 555.0 19.8 L 750.0 19.8 L 750.0 45.0 Z" fill="var(--goldarea)" clip-path="url(#pc87316b)"/>
+          <path d="M 44.0 45.0 L 51.7 45.0 L 51.7 48.0 L 61.3 48.0 L 61.3 46.5 L 71.6 46.5 L 71.6 42.0 L 76.7 42.0 L 76.7 45.0 L 83.0 45.0 L 83.0 40.6 L 96.6 40.6 L 96.6 37.6 L 101.4 37.6 L 101.4 40.6 L 104.3 40.6 L 104.3 42.0 L 104.3 42.0 L 104.3 43.5 L 117.6 43.5 L 117.6 46.5 L 133.4 46.5 L 133.4 49.4 L 152.9 49.4 L 152.9 45.0 L 185.6 45.0 L 185.6 48.0 L 195.2 48.0 L 195.2 43.5 L 205.5 43.5 L 205.5 42.0 L 236.4 42.0 L 236.4 39.1 L 248.2 39.1 L 248.2 37.6 L 248.2 37.6 L 248.2 36.1 L 268.4 36.1 L 268.4 33.2 L 282.8 33.2 L 282.8 30.2 L 291.2 30.2 L 291.2 34.6 L 303.0 34.6 L 303.0 33.2 L 312.9 33.2 L 312.9 28.7 L 321.8 28.7 L 321.8 25.8 L 329.9 25.8 L 329.9 21.3 L 342.7 21.3 L 342.7 24.3 L 351.9 24.3 L 351.9 27.2 L 355.6 27.2 L 355.6 25.8 L 355.6 25.8 L 355.6 24.3 L 360.4 24.3 L 360.4 21.3 L 406.4 21.3 L 406.4 24.3 L 424.0 24.3 L 424.0 22.8 L 434.7 22.8 L 434.7 24.3 L 439.1 24.3 L 439.1 21.3 L 455.7 21.3 L 455.7 16.9 L 464.5 16.9 L 464.5 13.9 L 469.7 13.9 L 469.7 11.0 L 474.1 11.0 L 474.1 8.0 L 493.9 8.0 L 493.9 11.0 L 519.7 11.0 L 519.7 13.9 L 547.3 13.9 L 547.3 18.4 L 552.8 18.4 L 552.8 16.9 L 555.0 16.9 L 555.0 19.8 L 750.0 19.8" fill="none" stroke="var(--ink)" stroke-width="1.6"/>
+          <text x="208.4" y="17" fill="var(--teal)" font-size="9.5" font-weight="800" text-anchor="end">+2</text><text x="361.1" y="17" fill="var(--teal)" font-size="9.5" font-weight="800" text-anchor="end">+16</text><text x="568.2" y="17" fill="var(--teal)" font-size="9.5" font-weight="800" text-anchor="end">+17</text>
+        </svg>
+        </div>
+      </div>
+      <div style="margin-top:10px">
+        <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:2px">
+          <span style="font-size:12px;font-weight:800">Mavric</span>
+          <span style="font-size:12px;font-weight:800"><span class="teal">44</span><span class="muted2">&ndash;</span><span class="gold">34</span>&nbsp;&nbsp;<span class="teal">net +10</span></span>
+        </div>
+        <div class="panelbox" style="padding:6px 8px">
+        <svg viewBox="0 0 760 96" width="100%">
+          <clipPath id="pc67898a"><rect x="0" y="0" width="760" height="45.0"/></clipPath>
+          <clipPath id="pc67898b"><rect x="0" y="45.0" width="760" height="51.0"/></clipPath>
+          <rect x="44.0" y="8" width="142.0" height="74" fill="var(--shade)"/><rect x="274.3" y="8" width="81.3" height="74" fill="var(--shade)"/><rect x="364.1" y="8" width="163.0" height="74" fill="var(--shade)"/><rect x="641.1" y="8" width="46.7" height="74" fill="var(--shade)"/><line x1="223.9" y1="8" x2="223.9" y2="82" stroke="var(--grid)" stroke-dasharray="2 3"/><line x1="397.2" y1="8" x2="397.2" y2="82" stroke="var(--grid)" stroke-dasharray="2 3"/><line x1="571.2" y1="8" x2="571.2" y2="82" stroke="var(--grid)" stroke-dasharray="2 3"/>
+          <line x1="44" y1="45.0" x2="750" y2="45.0" stroke="var(--axis)" stroke-width="1"/>
+          <text x="38" y="12.0" fill="var(--muted2)" font-size="9" text-anchor="end">+14</text>
+          <text x="38" y="48.0" fill="var(--muted2)" font-size="9" text-anchor="end">0</text>
+          <text x="38" y="84.0" fill="var(--muted2)" font-size="9" text-anchor="end">-14</text>
+          <path d="M 44.0 45.0 L 51.7 45.0 L 51.7 50.3 L 61.3 50.3 L 61.3 47.6 L 71.6 47.6 L 71.6 39.7 L 76.7 39.7 L 76.7 45.0 L 83.0 45.0 L 83.0 37.1 L 96.6 37.1 L 96.6 31.8 L 101.4 31.8 L 101.4 37.1 L 104.3 37.1 L 104.3 39.7 L 104.3 39.7 L 104.3 42.4 L 117.6 42.4 L 117.6 47.6 L 133.4 47.6 L 133.4 52.9 L 152.9 52.9 L 152.9 45.0 L 185.6 45.0 L 185.6 50.3 L 282.8 50.3 L 282.8 45.0 L 291.2 45.0 L 291.2 52.9 L 303.0 52.9 L 303.0 50.3 L 312.9 50.3 L 312.9 42.4 L 321.8 42.4 L 321.8 37.1 L 329.9 37.1 L 329.9 29.1 L 342.7 29.1 L 342.7 34.4 L 351.9 34.4 L 351.9 39.7 L 370.3 39.7 L 370.3 45.0 L 376.2 45.0 L 376.2 37.1 L 380.6 37.1 L 380.6 31.8 L 406.4 31.8 L 406.4 37.1 L 424.0 37.1 L 424.0 34.4 L 434.7 34.4 L 434.7 37.1 L 439.1 37.1 L 439.1 31.8 L 455.7 31.8 L 455.7 23.9 L 464.5 23.9 L 464.5 18.6 L 469.7 18.6 L 469.7 13.3 L 474.1 13.3 L 474.1 8.0 L 493.9 8.0 L 493.9 13.3 L 519.7 13.3 L 519.7 18.6 L 646.3 18.6 L 646.3 13.3 L 658.0 13.3 L 658.0 18.6 L 661.0 18.6 L 661.0 13.3 L 670.9 13.3 L 670.9 18.6 L 750.0 18.6 L 750.0 45.0 Z" fill="var(--tealarea)" clip-path="url(#pc67898a)"/>
+          <path d="M 44.0 45.0 L 51.7 45.0 L 51.7 50.3 L 61.3 50.3 L 61.3 47.6 L 71.6 47.6 L 71.6 39.7 L 76.7 39.7 L 76.7 45.0 L 83.0 45.0 L 83.0 37.1 L 96.6 37.1 L 96.6 31.8 L 101.4 31.8 L 101.4 37.1 L 104.3 37.1 L 104.3 39.7 L 104.3 39.7 L 104.3 42.4 L 117.6 42.4 L 117.6 47.6 L 133.4 47.6 L 133.4 52.9 L 152.9 52.9 L 152.9 45.0 L 185.6 45.0 L 185.6 50.3 L 282.8 50.3 L 282.8 45.0 L 291.2 45.0 L 291.2 52.9 L 303.0 52.9 L 303.0 50.3 L 312.9 50.3 L 312.9 42.4 L 321.8 42.4 L 321.8 37.1 L 329.9 37.1 L 329.9 29.1 L 342.7 29.1 L 342.7 34.4 L 351.9 34.4 L 351.9 39.7 L 370.3 39.7 L 370.3 45.0 L 376.2 45.0 L 376.2 37.1 L 380.6 37.1 L 380.6 31.8 L 406.4 31.8 L 406.4 37.1 L 424.0 37.1 L 424.0 34.4 L 434.7 34.4 L 434.7 37.1 L 439.1 37.1 L 439.1 31.8 L 455.7 31.8 L 455.7 23.9 L 464.5 23.9 L 464.5 18.6 L 469.7 18.6 L 469.7 13.3 L 474.1 13.3 L 474.1 8.0 L 493.9 8.0 L 493.9 13.3 L 519.7 13.3 L 519.7 18.6 L 646.3 18.6 L 646.3 13.3 L 658.0 13.3 L 658.0 18.6 L 661.0 18.6 L 661.0 13.3 L 670.9 13.3 L 670.9 18.6 L 750.0 18.6 L 750.0 45.0 Z" fill="var(--goldarea)" clip-path="url(#pc67898b)"/>
+          <path d="M 44.0 45.0 L 51.7 45.0 L 51.7 50.3 L 61.3 50.3 L 61.3 47.6 L 71.6 47.6 L 71.6 39.7 L 76.7 39.7 L 76.7 45.0 L 83.0 45.0 L 83.0 37.1 L 96.6 37.1 L 96.6 31.8 L 101.4 31.8 L 101.4 37.1 L 104.3 37.1 L 104.3 39.7 L 104.3 39.7 L 104.3 42.4 L 117.6 42.4 L 117.6 47.6 L 133.4 47.6 L 133.4 52.9 L 152.9 52.9 L 152.9 45.0 L 185.6 45.0 L 185.6 50.3 L 282.8 50.3 L 282.8 45.0 L 291.2 45.0 L 291.2 52.9 L 303.0 52.9 L 303.0 50.3 L 312.9 50.3 L 312.9 42.4 L 321.8 42.4 L 321.8 37.1 L 329.9 37.1 L 329.9 29.1 L 342.7 29.1 L 342.7 34.4 L 351.9 34.4 L 351.9 39.7 L 370.3 39.7 L 370.3 45.0 L 376.2 45.0 L 376.2 37.1 L 380.6 37.1 L 380.6 31.8 L 406.4 31.8 L 406.4 37.1 L 424.0 37.1 L 424.0 34.4 L 434.7 34.4 L 434.7 37.1 L 439.1 37.1 L 439.1 31.8 L 455.7 31.8 L 455.7 23.9 L 464.5 23.9 L 464.5 18.6 L 469.7 18.6 L 469.7 13.3 L 474.1 13.3 L 474.1 8.0 L 493.9 8.0 L 493.9 13.3 L 519.7 13.3 L 519.7 18.6 L 646.3 18.6 L 646.3 13.3 L 658.0 13.3 L 658.0 18.6 L 661.0 18.6 L 661.0 13.3 L 670.9 13.3 L 670.9 18.6 L 750.0 18.6" fill="none" stroke="var(--ink)" stroke-width="1.6"/>
+          <text x="183.0" y="17" fill="var(--gold)" font-size="9.5" font-weight="800" text-anchor="end">-2</text><text x="352.6" y="17" fill="var(--teal)" font-size="9.5" font-weight="800" text-anchor="end">+2</text><text x="524.1" y="17" fill="var(--teal)" font-size="9.5" font-weight="800" text-anchor="end">+10</text><text x="684.8" y="17" fill="var(--teal)" font-size="9.5" font-weight="800" text-anchor="end">+10</text>
+        </svg>
+        </div>
+      </div>
+      <div style="margin-top:10px">
+        <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:2px">
+          <span style="font-size:12px;font-weight:800">Xia</span>
+          <span style="font-size:12px;font-weight:800"><span class="teal">40</span><span class="muted2">&ndash;</span><span class="gold">33</span>&nbsp;&nbsp;<span class="teal">net +7</span></span>
+        </div>
+        <div class="panelbox" style="padding:6px 8px">
+        <svg viewBox="0 0 760 96" width="100%">
+          <clipPath id="pc43086a"><rect x="0" y="0" width="760" height="45.0"/></clipPath>
+          <clipPath id="pc43086b"><rect x="0" y="45.0" width="760" height="51.0"/></clipPath>
+          <rect x="44.0" y="8" width="142.0" height="74" fill="var(--shade)"/><rect x="274.3" y="8" width="62.9" height="74" fill="var(--shade)"/><rect x="397.2" y="8" width="37.5" height="74" fill="var(--shade)"/><rect x="585.9" y="8" width="164.1" height="74" fill="var(--shade)"/><line x1="223.9" y1="8" x2="223.9" y2="82" stroke="var(--grid)" stroke-dasharray="2 3"/><line x1="397.2" y1="8" x2="397.2" y2="82" stroke="var(--grid)" stroke-dasharray="2 3"/><line x1="571.2" y1="8" x2="571.2" y2="82" stroke="var(--grid)" stroke-dasharray="2 3"/>
+          <line x1="44" y1="45.0" x2="750" y2="45.0" stroke="var(--axis)" stroke-width="1"/>
+          <text x="38" y="12.0" fill="var(--muted2)" font-size="9" text-anchor="end">+12</text>
+          <text x="38" y="48.0" fill="var(--muted2)" font-size="9" text-anchor="end">0</text>
+          <text x="38" y="84.0" fill="var(--muted2)" font-size="9" text-anchor="end">-12</text>
+          <path d="M 44.0 45.0 L 51.7 45.0 L 51.7 51.2 L 61.3 51.2 L 61.3 48.1 L 71.6 48.1 L 71.6 38.8 L 76.7 38.8 L 76.7 45.0 L 83.0 45.0 L 83.0 35.8 L 96.6 35.8 L 96.6 29.6 L 101.4 29.6 L 101.4 35.8 L 104.3 35.8 L 104.3 38.8 L 104.3 38.8 L 104.3 41.9 L 117.6 41.9 L 117.6 48.1 L 133.4 48.1 L 133.4 54.2 L 152.9 54.2 L 152.9 45.0 L 185.6 45.0 L 185.6 51.2 L 282.8 51.2 L 282.8 45.0 L 291.2 45.0 L 291.2 54.2 L 303.0 54.2 L 303.0 51.2 L 312.9 51.2 L 312.9 41.9 L 321.8 41.9 L 321.8 35.8 L 329.9 35.8 L 329.9 26.5 L 406.4 26.5 L 406.4 32.7 L 424.0 32.7 L 424.0 29.6 L 589.2 29.6 L 589.2 23.4 L 626.0 23.4 L 626.0 17.2 L 626.0 17.2 L 626.0 14.2 L 631.2 14.2 L 631.2 11.1 L 631.2 11.1 L 631.2 8.0 L 636.0 8.0 L 636.0 14.2 L 646.3 14.2 L 646.3 8.0 L 658.0 8.0 L 658.0 14.2 L 661.0 14.2 L 661.0 8.0 L 670.9 8.0 L 670.9 14.2 L 706.6 14.2 L 706.6 23.4 L 719.8 23.4 L 719.8 29.6 L 727.9 29.6 L 727.9 20.3 L 745.6 20.3 L 745.6 14.2 L 750.0 14.2 L 750.0 23.4 L 750.0 23.4 L 750.0 45.0 Z" fill="var(--tealarea)" clip-path="url(#pc43086a)"/>
+          <path d="M 44.0 45.0 L 51.7 45.0 L 51.7 51.2 L 61.3 51.2 L 61.3 48.1 L 71.6 48.1 L 71.6 38.8 L 76.7 38.8 L 76.7 45.0 L 83.0 45.0 L 83.0 35.8 L 96.6 35.8 L 96.6 29.6 L 101.4 29.6 L 101.4 35.8 L 104.3 35.8 L 104.3 38.8 L 104.3 38.8 L 104.3 41.9 L 117.6 41.9 L 117.6 48.1 L 133.4 48.1 L 133.4 54.2 L 152.9 54.2 L 152.9 45.0 L 185.6 45.0 L 185.6 51.2 L 282.8 51.2 L 282.8 45.0 L 291.2 45.0 L 291.2 54.2 L 303.0 54.2 L 303.0 51.2 L 312.9 51.2 L 312.9 41.9 L 321.8 41.9 L 321.8 35.8 L 329.9 35.8 L 329.9 26.5 L 406.4 26.5 L 406.4 32.7 L 424.0 32.7 L 424.0 29.6 L 589.2 29.6 L 589.2 23.4 L 626.0 23.4 L 626.0 17.2 L 626.0 17.2 L 626.0 14.2 L 631.2 14.2 L 631.2 11.1 L 631.2 11.1 L 631.2 8.0 L 636.0 8.0 L 636.0 14.2 L 646.3 14.2 L 646.3 8.0 L 658.0 8.0 L 658.0 14.2 L 661.0 14.2 L 661.0 8.0 L 670.9 8.0 L 670.9 14.2 L 706.6 14.2 L 706.6 23.4 L 719.8 23.4 L 719.8 29.6 L 727.9 29.6 L 727.9 20.3 L 745.6 20.3 L 745.6 14.2 L 750.0 14.2 L 750.0 23.4 L 750.0 23.4 L 750.0 45.0 Z" fill="var(--goldarea)" clip-path="url(#pc43086b)"/>
+          <path d="M 44.0 45.0 L 51.7 45.0 L 51.7 51.2 L 61.3 51.2 L 61.3 48.1 L 71.6 48.1 L 71.6 38.8 L 76.7 38.8 L 76.7 45.0 L 83.0 45.0 L 83.0 35.8 L 96.6 35.8 L 96.6 29.6 L 101.4 29.6 L 101.4 35.8 L 104.3 35.8 L 104.3 38.8 L 104.3 38.8 L 104.3 41.9 L 117.6 41.9 L 117.6 48.1 L 133.4 48.1 L 133.4 54.2 L 152.9 54.2 L 152.9 45.0 L 185.6 45.0 L 185.6 51.2 L 282.8 51.2 L 282.8 45.0 L 291.2 45.0 L 291.2 54.2 L 303.0 54.2 L 303.0 51.2 L 312.9 51.2 L 312.9 41.9 L 321.8 41.9 L 321.8 35.8 L 329.9 35.8 L 329.9 26.5 L 406.4 26.5 L 406.4 32.7 L 424.0 32.7 L 424.0 29.6 L 589.2 29.6 L 589.2 23.4 L 626.0 23.4 L 626.0 17.2 L 626.0 17.2 L 626.0 14.2 L 631.2 14.2 L 631.2 11.1 L 631.2 11.1 L 631.2 8.0 L 636.0 8.0 L 636.0 14.2 L 646.3 14.2 L 646.3 8.0 L 658.0 8.0 L 658.0 14.2 L 661.0 14.2 L 661.0 8.0 L 670.9 8.0 L 670.9 14.2 L 706.6 14.2 L 706.6 23.4 L 719.8 23.4 L 719.8 29.6 L 727.9 29.6 L 727.9 20.3 L 745.6 20.3 L 745.6 14.2 L 750.0 14.2 L 750.0 23.4 L 750.0 23.4" fill="none" stroke="var(--ink)" stroke-width="1.6"/>
+          <text x="183.0" y="17" fill="var(--gold)" font-size="9.5" font-weight="800" text-anchor="end">-2</text><text x="334.2" y="17" fill="var(--teal)" font-size="9.5" font-weight="800" text-anchor="end">+6</text><text x="431.7" y="17" fill="var(--teal)" font-size="9.5" font-weight="800" text-anchor="end">+5</text><text x="747.0" y="17" fill="var(--teal)" font-size="9.5" font-weight="800" text-anchor="end">+7</text>
+        </svg>
+        </div>
+      </div>
+      <div style="margin-top:10px">
+        <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:2px">
+          <span style="font-size:12px;font-weight:800">Nash</span>
+          <span style="font-size:12px;font-weight:800"><span class="teal">14</span><span class="muted2">&ndash;</span><span class="gold">8</span>&nbsp;&nbsp;<span class="teal">net +6</span></span>
+        </div>
+        <div class="panelbox" style="padding:6px 8px">
+        <svg viewBox="0 0 760 96" width="100%">
+          <clipPath id="pc60461a"><rect x="0" y="0" width="760" height="45.0"/></clipPath>
+          <clipPath id="pc60461b"><rect x="0" y="45.0" width="760" height="51.0"/></clipPath>
+          <rect x="209.9" y="8" width="64.4" height="74" fill="var(--shade)"/><rect x="527.1" y="8" width="104.1" height="74" fill="var(--shade)"/><line x1="223.9" y1="8" x2="223.9" y2="82" stroke="var(--grid)" stroke-dasharray="2 3"/><line x1="397.2" y1="8" x2="397.2" y2="82" stroke="var(--grid)" stroke-dasharray="2 3"/><line x1="571.2" y1="8" x2="571.2" y2="82" stroke="var(--grid)" stroke-dasharray="2 3"/>
+          <line x1="44" y1="45.0" x2="750" y2="45.0" stroke="var(--axis)" stroke-width="1"/>
+          <text x="38" y="12.0" fill="var(--muted2)" font-size="9" text-anchor="end">+6</text>
+          <text x="38" y="48.0" fill="var(--muted2)" font-size="9" text-anchor="end">0</text>
+          <text x="38" y="84.0" fill="var(--muted2)" font-size="9" text-anchor="end">-6</text>
+          <path d="M 44.0 45.0 L 236.4 45.0 L 236.4 32.7 L 248.2 32.7 L 248.2 26.5 L 248.2 26.5 L 248.2 20.3 L 268.4 20.3 L 268.4 8.0 L 547.3 8.0 L 547.3 26.5 L 552.8 26.5 L 552.8 20.3 L 555.0 20.3 L 555.0 32.7 L 575.6 32.7 L 575.6 51.2 L 578.9 51.2 L 578.9 38.8 L 589.2 38.8 L 589.2 26.5 L 626.0 26.5 L 626.0 14.2 L 626.0 14.2 L 626.0 8.0 L 750.0 8.0 L 750.0 45.0 Z" fill="var(--tealarea)" clip-path="url(#pc60461a)"/>
+          <path d="M 44.0 45.0 L 236.4 45.0 L 236.4 32.7 L 248.2 32.7 L 248.2 26.5 L 248.2 26.5 L 248.2 20.3 L 268.4 20.3 L 268.4 8.0 L 547.3 8.0 L 547.3 26.5 L 552.8 26.5 L 552.8 20.3 L 555.0 20.3 L 555.0 32.7 L 575.6 32.7 L 575.6 51.2 L 578.9 51.2 L 578.9 38.8 L 589.2 38.8 L 589.2 26.5 L 626.0 26.5 L 626.0 14.2 L 626.0 14.2 L 626.0 8.0 L 750.0 8.0 L 750.0 45.0 Z" fill="var(--goldarea)" clip-path="url(#pc60461b)"/>
+          <path d="M 44.0 45.0 L 236.4 45.0 L 236.4 32.7 L 248.2 32.7 L 248.2 26.5 L 248.2 26.5 L 248.2 20.3 L 268.4 20.3 L 268.4 8.0 L 547.3 8.0 L 547.3 26.5 L 552.8 26.5 L 552.8 20.3 L 555.0 20.3 L 555.0 32.7 L 575.6 32.7 L 575.6 51.2 L 578.9 51.2 L 578.9 38.8 L 589.2 38.8 L 589.2 26.5 L 626.0 26.5 L 626.0 14.2 L 626.0 14.2 L 626.0 8.0 L 750.0 8.0" fill="none" stroke="var(--ink)" stroke-width="1.6"/>
+          <text x="271.3" y="17" fill="var(--teal)" font-size="9.5" font-weight="800" text-anchor="end">+6</text><text x="628.2" y="17" fill="var(--teal)" font-size="9.5" font-weight="800" text-anchor="end">+6</text>
+        </svg>
+        </div>
+      </div>
+      <div style="margin-top:10px">
+        <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:2px">
+          <span style="font-size:12px;font-weight:800">Josh</span>
+          <span style="font-size:12px;font-weight:800"><span class="teal">20</span><span class="muted2">&ndash;</span><span class="gold">18</span>&nbsp;&nbsp;<span class="teal">net +2</span></span>
+        </div>
+        <div class="panelbox" style="padding:6px 8px">
+        <svg viewBox="0 0 760 96" width="100%">
+          <clipPath id="pc23418a"><rect x="0" y="0" width="760" height="45.0"/></clipPath>
+          <clipPath id="pc23418b"><rect x="0" y="45.0" width="760" height="51.0"/></clipPath>
+          <rect x="176.4" y="8" width="71.7" height="74" fill="var(--shade)"/><rect x="498.7" y="8" width="179.5" height="74" fill="var(--shade)"/><line x1="223.9" y1="8" x2="223.9" y2="82" stroke="var(--grid)" stroke-dasharray="2 3"/><line x1="397.2" y1="8" x2="397.2" y2="82" stroke="var(--grid)" stroke-dasharray="2 3"/><line x1="571.2" y1="8" x2="571.2" y2="82" stroke="var(--grid)" stroke-dasharray="2 3"/>
+          <line x1="44" y1="45.0" x2="750" y2="45.0" stroke="var(--axis)" stroke-width="1"/>
+          <text x="38" y="12.0" fill="var(--muted2)" font-size="9" text-anchor="end">+5</text>
+          <text x="38" y="48.0" fill="var(--muted2)" font-size="9" text-anchor="end">0</text>
+          <text x="38" y="84.0" fill="var(--muted2)" font-size="9" text-anchor="end">-5</text>
+          <path d="M 44.0 45.0 L 185.6 45.0 L 185.6 59.8 L 195.2 59.8 L 195.2 37.6 L 205.5 37.6 L 205.5 30.2 L 236.4 30.2 L 236.4 15.4 L 519.7 15.4 L 519.7 30.2 L 547.3 30.2 L 547.3 52.4 L 552.8 52.4 L 552.8 45.0 L 555.0 45.0 L 555.0 59.8 L 575.6 59.8 L 575.6 82.0 L 578.9 82.0 L 578.9 67.2 L 589.2 67.2 L 589.2 52.4 L 626.0 52.4 L 626.0 37.6 L 626.0 37.6 L 626.0 30.2 L 631.2 30.2 L 631.2 22.8 L 631.2 22.8 L 631.2 15.4 L 636.0 15.4 L 636.0 30.2 L 646.3 30.2 L 646.3 15.4 L 658.0 15.4 L 658.0 30.2 L 661.0 30.2 L 661.0 15.4 L 670.9 15.4 L 670.9 30.2 L 750.0 30.2 L 750.0 45.0 Z" fill="var(--tealarea)" clip-path="url(#pc23418a)"/>
+          <path d="M 44.0 45.0 L 185.6 45.0 L 185.6 59.8 L 195.2 59.8 L 195.2 37.6 L 205.5 37.6 L 205.5 30.2 L 236.4 30.2 L 236.4 15.4 L 519.7 15.4 L 519.7 30.2 L 547.3 30.2 L 547.3 52.4 L 552.8 52.4 L 552.8 45.0 L 555.0 45.0 L 555.0 59.8 L 575.6 59.8 L 575.6 82.0 L 578.9 82.0 L 578.9 67.2 L 589.2 67.2 L 589.2 52.4 L 626.0 52.4 L 626.0 37.6 L 626.0 37.6 L 626.0 30.2 L 631.2 30.2 L 631.2 22.8 L 631.2 22.8 L 631.2 15.4 L 636.0 15.4 L 636.0 30.2 L 646.3 30.2 L 646.3 15.4 L 658.0 15.4 L 658.0 30.2 L 661.0 30.2 L 661.0 15.4 L 670.9 15.4 L 670.9 30.2 L 750.0 30.2 L 750.0 45.0 Z" fill="var(--goldarea)" clip-path="url(#pc23418b)"/>
+          <path d="M 44.0 45.0 L 185.6 45.0 L 185.6 59.8 L 195.2 59.8 L 195.2 37.6 L 205.5 37.6 L 205.5 30.2 L 236.4 30.2 L 236.4 15.4 L 519.7 15.4 L 519.7 30.2 L 547.3 30.2 L 547.3 52.4 L 552.8 52.4 L 552.8 45.0 L 555.0 45.0 L 555.0 59.8 L 575.6 59.8 L 575.6 82.0 L 578.9 82.0 L 578.9 67.2 L 589.2 67.2 L 589.2 52.4 L 626.0 52.4 L 626.0 37.6 L 626.0 37.6 L 626.0 30.2 L 631.2 30.2 L 631.2 22.8 L 631.2 22.8 L 631.2 15.4 L 636.0 15.4 L 636.0 30.2 L 646.3 30.2 L 646.3 15.4 L 658.0 15.4 L 658.0 30.2 L 661.0 30.2 L 661.0 15.4 L 670.9 15.4 L 670.9 30.2 L 750.0 30.2" fill="none" stroke="var(--ink)" stroke-width="1.6"/>
+          <text x="245.2" y="17" fill="var(--teal)" font-size="9.5" font-weight="800" text-anchor="end">+4</text><text x="675.3" y="17" fill="var(--teal)" font-size="9.5" font-weight="800" text-anchor="end">+2</text>
+        </svg>
+        </div>
+      </div>
+      <div style="margin-top:10px">
+        <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:2px">
+          <span style="font-size:12px;font-weight:800">Cooper</span>
+          <span style="font-size:12px;font-weight:800"><span class="teal">17</span><span class="muted2">&ndash;</span><span class="gold">19</span>&nbsp;&nbsp;<span class="gold">net -2</span></span>
+        </div>
+        <div class="panelbox" style="padding:6px 8px">
+        <svg viewBox="0 0 760 96" width="100%">
+          <clipPath id="pc49167a"><rect x="0" y="0" width="760" height="45.0"/></clipPath>
+          <clipPath id="pc49167b"><rect x="0" y="45.0" width="760" height="51.0"/></clipPath>
+          <rect x="214.3" y="8" width="1.0" height="74" fill="var(--shade)"/><rect x="337.2" y="8" width="60.0" height="74" fill="var(--shade)"/><rect x="552.8" y="8" width="18.4" height="74" fill="var(--shade)"/><rect x="571.2" y="8" width="14.7" height="74" fill="var(--shade)"/><rect x="698.1" y="8" width="51.9" height="74" fill="var(--shade)"/><line x1="223.9" y1="8" x2="223.9" y2="82" stroke="var(--grid)" stroke-dasharray="2 3"/><line x1="397.2" y1="8" x2="397.2" y2="82" stroke="var(--grid)" stroke-dasharray="2 3"/><line x1="571.2" y1="8" x2="571.2" y2="82" stroke="var(--grid)" stroke-dasharray="2 3"/>
+          <line x1="44" y1="45.0" x2="750" y2="45.0" stroke="var(--axis)" stroke-width="1"/>
+          <text x="38" y="12.0" fill="var(--muted2)" font-size="9" text-anchor="end">+4</text>
+          <text x="38" y="48.0" fill="var(--muted2)" font-size="9" text-anchor="end">0</text>
+          <text x="38" y="84.0" fill="var(--muted2)" font-size="9" text-anchor="end">-4</text>
+          <path d="M 44.0 45.0 L 342.7 45.0 L 342.7 63.5 L 351.9 63.5 L 351.9 82.0 L 355.6 82.0 L 355.6 72.8 L 355.6 72.8 L 355.6 63.5 L 360.4 63.5 L 360.4 45.0 L 370.3 45.0 L 370.3 63.5 L 376.2 63.5 L 376.2 35.8 L 380.6 35.8 L 380.6 17.2 L 552.8 17.2 L 552.8 8.0 L 555.0 8.0 L 555.0 26.5 L 575.6 26.5 L 575.6 54.2 L 578.9 54.2 L 578.9 35.8 L 706.6 35.8 L 706.6 63.5 L 719.8 63.5 L 719.8 82.0 L 727.9 82.0 L 727.9 54.2 L 745.6 54.2 L 745.6 35.8 L 750.0 35.8 L 750.0 63.5 L 750.0 63.5 L 750.0 45.0 Z" fill="var(--tealarea)" clip-path="url(#pc49167a)"/>
+          <path d="M 44.0 45.0 L 342.7 45.0 L 342.7 63.5 L 351.9 63.5 L 351.9 82.0 L 355.6 82.0 L 355.6 72.8 L 355.6 72.8 L 355.6 63.5 L 360.4 63.5 L 360.4 45.0 L 370.3 45.0 L 370.3 63.5 L 376.2 63.5 L 376.2 35.8 L 380.6 35.8 L 380.6 17.2 L 552.8 17.2 L 552.8 8.0 L 555.0 8.0 L 555.0 26.5 L 575.6 26.5 L 575.6 54.2 L 578.9 54.2 L 578.9 35.8 L 706.6 35.8 L 706.6 63.5 L 719.8 63.5 L 719.8 82.0 L 727.9 82.0 L 727.9 54.2 L 745.6 54.2 L 745.6 35.8 L 750.0 35.8 L 750.0 63.5 L 750.0 63.5 L 750.0 45.0 Z" fill="var(--goldarea)" clip-path="url(#pc49167b)"/>
+          <path d="M 44.0 45.0 L 342.7 45.0 L 342.7 63.5 L 351.9 63.5 L 351.9 82.0 L 355.6 82.0 L 355.6 72.8 L 355.6 72.8 L 355.6 63.5 L 360.4 63.5 L 360.4 45.0 L 370.3 45.0 L 370.3 63.5 L 376.2 63.5 L 376.2 35.8 L 380.6 35.8 L 380.6 17.2 L 552.8 17.2 L 552.8 8.0 L 555.0 8.0 L 555.0 26.5 L 575.6 26.5 L 575.6 54.2 L 578.9 54.2 L 578.9 35.8 L 706.6 35.8 L 706.6 63.5 L 719.8 63.5 L 719.8 82.0 L 727.9 82.0 L 727.9 54.2 L 745.6 54.2 L 745.6 35.8 L 750.0 35.8 L 750.0 63.5 L 750.0 63.5" fill="none" stroke="var(--ink)" stroke-width="1.6"/>
+          <text x="211.7" y="17" fill="var(--muted2)" font-size="9.5" font-weight="800" text-anchor="end">0</text><text x="394.2" y="17" fill="var(--teal)" font-size="9.5" font-weight="800" text-anchor="end">+3</text><text x="568.2" y="17" fill="var(--teal)" font-size="9.5" font-weight="800" text-anchor="end">+2</text><text x="582.9" y="17" fill="var(--teal)" font-size="9.5" font-weight="800" text-anchor="end">+1</text><text x="747.0" y="17" fill="var(--gold)" font-size="9.5" font-weight="800" text-anchor="end">-2</text>
+        </svg>
+        </div>
+      </div>
+      <div style="margin-top:10px">
+        <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:2px">
+          <span style="font-size:12px;font-weight:800">JacobBlack</span>
+          <span style="font-size:12px;font-weight:800"><span class="teal">5</span><span class="muted2">&ndash;</span><span class="gold">8</span>&nbsp;&nbsp;<span class="gold">net -3</span></span>
+        </div>
+        <div class="panelbox" style="padding:6px 8px">
+        <svg viewBox="0 0 760 96" width="100%">
+          <clipPath id="pc86060a"><rect x="0" y="0" width="760" height="45.0"/></clipPath>
+          <clipPath id="pc86060b"><rect x="0" y="45.0" width="760" height="51.0"/></clipPath>
+          <rect x="678.3" y="8" width="71.7" height="74" fill="var(--shade)"/><line x1="223.9" y1="8" x2="223.9" y2="82" stroke="var(--grid)" stroke-dasharray="2 3"/><line x1="397.2" y1="8" x2="397.2" y2="82" stroke="var(--grid)" stroke-dasharray="2 3"/><line x1="571.2" y1="8" x2="571.2" y2="82" stroke="var(--grid)" stroke-dasharray="2 3"/>
+          <line x1="44" y1="45.0" x2="750" y2="45.0" stroke="var(--axis)" stroke-width="1"/>
+          <text x="38" y="12.0" fill="var(--muted2)" font-size="9" text-anchor="end">+5</text>
+          <text x="38" y="48.0" fill="var(--muted2)" font-size="9" text-anchor="end">0</text>
+          <text x="38" y="84.0" fill="var(--muted2)" font-size="9" text-anchor="end">-5</text>
+          <path d="M 44.0 45.0 L 706.6 45.0 L 706.6 67.2 L 719.8 67.2 L 719.8 82.0 L 727.9 82.0 L 727.9 59.8 L 745.6 59.8 L 745.6 45.0 L 750.0 45.0 L 750.0 67.2 L 750.0 67.2 L 750.0 45.0 Z" fill="var(--tealarea)" clip-path="url(#pc86060a)"/>
+          <path d="M 44.0 45.0 L 706.6 45.0 L 706.6 67.2 L 719.8 67.2 L 719.8 82.0 L 727.9 82.0 L 727.9 59.8 L 745.6 59.8 L 745.6 45.0 L 750.0 45.0 L 750.0 67.2 L 750.0 67.2 L 750.0 45.0 Z" fill="var(--goldarea)" clip-path="url(#pc86060b)"/>
+          <path d="M 44.0 45.0 L 706.6 45.0 L 706.6 67.2 L 719.8 67.2 L 719.8 82.0 L 727.9 82.0 L 727.9 59.8 L 745.6 59.8 L 745.6 45.0 L 750.0 45.0 L 750.0 67.2 L 750.0 67.2" fill="none" stroke="var(--ink)" stroke-width="1.6"/>
+          <text x="747.0" y="17" fill="var(--gold)" font-size="9.5" font-weight="800" text-anchor="end">-3</text>
+        </svg>
+        </div>
+      </div>
+      <div style="margin-top:10px">
+        <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:2px">
+          <span style="font-size:12px;font-weight:800">Gayrett</span>
+          <span style="font-size:12px;font-weight:800"><span class="teal">5</span><span class="muted2">&ndash;</span><span class="gold">8</span>&nbsp;&nbsp;<span class="gold">net -3</span></span>
+        </div>
+        <div class="panelbox" style="padding:6px 8px">
+        <svg viewBox="0 0 760 96" width="100%">
+          <clipPath id="pc47732a"><rect x="0" y="0" width="760" height="45.0"/></clipPath>
+          <clipPath id="pc47732b"><rect x="0" y="45.0" width="760" height="51.0"/></clipPath>
+          <rect x="678.3" y="8" width="71.7" height="74" fill="var(--shade)"/><line x1="223.9" y1="8" x2="223.9" y2="82" stroke="var(--grid)" stroke-dasharray="2 3"/><line x1="397.2" y1="8" x2="397.2" y2="82" stroke="var(--grid)" stroke-dasharray="2 3"/><line x1="571.2" y1="8" x2="571.2" y2="82" stroke="var(--grid)" stroke-dasharray="2 3"/>
+          <line x1="44" y1="45.0" x2="750" y2="45.0" stroke="var(--axis)" stroke-width="1"/>
+          <text x="38" y="12.0" fill="var(--muted2)" font-size="9" text-anchor="end">+5</text>
+          <text x="38" y="48.0" fill="var(--muted2)" font-size="9" text-anchor="end">0</text>
+          <text x="38" y="84.0" fill="var(--muted2)" font-size="9" text-anchor="end">-5</text>
+          <path d="M 44.0 45.0 L 706.6 45.0 L 706.6 67.2 L 719.8 67.2 L 719.8 82.0 L 727.9 82.0 L 727.9 59.8 L 745.6 59.8 L 745.6 45.0 L 750.0 45.0 L 750.0 67.2 L 750.0 67.2 L 750.0 45.0 Z" fill="var(--tealarea)" clip-path="url(#pc47732a)"/>
+          <path d="M 44.0 45.0 L 706.6 45.0 L 706.6 67.2 L 719.8 67.2 L 719.8 82.0 L 727.9 82.0 L 727.9 59.8 L 745.6 59.8 L 745.6 45.0 L 750.0 45.0 L 750.0 67.2 L 750.0 67.2 L 750.0 45.0 Z" fill="var(--goldarea)" clip-path="url(#pc47732b)"/>
+          <path d="M 44.0 45.0 L 706.6 45.0 L 706.6 67.2 L 719.8 67.2 L 719.8 82.0 L 727.9 82.0 L 727.9 59.8 L 745.6 59.8 L 745.6 45.0 L 750.0 45.0 L 750.0 67.2 L 750.0 67.2" fill="none" stroke="var(--ink)" stroke-width="1.6"/>
+          <text x="747.0" y="17" fill="var(--gold)" font-size="9.5" font-weight="800" text-anchor="end">-3</text>
+        </svg>
+        </div>
+      </div>
+      <div style="margin-top:10px">
+        <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:2px">
+          <span style="font-size:12px;font-weight:800">Jack</span>
+          <span style="font-size:12px;font-weight:800"><span class="teal">5</span><span class="muted2">&ndash;</span><span class="gold">8</span>&nbsp;&nbsp;<span class="gold">net -3</span></span>
+        </div>
+        <div class="panelbox" style="padding:6px 8px">
+        <svg viewBox="0 0 760 96" width="100%">
+          <clipPath id="pc10604a"><rect x="0" y="0" width="760" height="45.0"/></clipPath>
+          <clipPath id="pc10604b"><rect x="0" y="45.0" width="760" height="51.0"/></clipPath>
+          <rect x="687.8" y="8" width="62.2" height="74" fill="var(--shade)"/><line x1="223.9" y1="8" x2="223.9" y2="82" stroke="var(--grid)" stroke-dasharray="2 3"/><line x1="397.2" y1="8" x2="397.2" y2="82" stroke="var(--grid)" stroke-dasharray="2 3"/><line x1="571.2" y1="8" x2="571.2" y2="82" stroke="var(--grid)" stroke-dasharray="2 3"/>
+          <line x1="44" y1="45.0" x2="750" y2="45.0" stroke="var(--axis)" stroke-width="1"/>
+          <text x="38" y="12.0" fill="var(--muted2)" font-size="9" text-anchor="end">+5</text>
+          <text x="38" y="48.0" fill="var(--muted2)" font-size="9" text-anchor="end">0</text>
+          <text x="38" y="84.0" fill="var(--muted2)" font-size="9" text-anchor="end">-5</text>
+          <path d="M 44.0 45.0 L 706.6 45.0 L 706.6 67.2 L 719.8 67.2 L 719.8 82.0 L 727.9 82.0 L 727.9 59.8 L 745.6 59.8 L 745.6 45.0 L 750.0 45.0 L 750.0 67.2 L 750.0 67.2 L 750.0 45.0 Z" fill="var(--tealarea)" clip-path="url(#pc10604a)"/>
+          <path d="M 44.0 45.0 L 706.6 45.0 L 706.6 67.2 L 719.8 67.2 L 719.8 82.0 L 727.9 82.0 L 727.9 59.8 L 745.6 59.8 L 745.6 45.0 L 750.0 45.0 L 750.0 67.2 L 750.0 67.2 L 750.0 45.0 Z" fill="var(--goldarea)" clip-path="url(#pc10604b)"/>
+          <path d="M 44.0 45.0 L 706.6 45.0 L 706.6 67.2 L 719.8 67.2 L 719.8 82.0 L 727.9 82.0 L 727.9 59.8 L 745.6 59.8 L 745.6 45.0 L 750.0 45.0 L 750.0 67.2 L 750.0 67.2" fill="none" stroke="var(--ink)" stroke-width="1.6"/>
+          <text x="747.0" y="17" fill="var(--gold)" font-size="9.5" font-weight="800" text-anchor="end">-3</text>
+        </svg>
+        </div>
+      </div>
+  </div>
+
+  <div class="pad" style="padding-top:12px;padding-bottom:6px">
+    <h2 class="sec" style="margin-top:0">Squad Flow &mdash; Every Lineup, In Order</h2>
+    <div class="muted2" style="font-size:10px;margin-bottom:2px">Every substitution starts a new squad. Bars show each squad&#39;s net (points for&ndash;against shown above wider bars); the grid below shows exactly who was on the floor for each stretch.</div>
+    <div class="panelbox"><svg viewBox="0 0 760 310" width="100%"><line x1="235.8" y1="10" x2="235.8" y2="306" stroke="var(--grid)" stroke-dasharray="2 3"/><line x1="405.2" y1="10" x2="405.2" y2="306" stroke="var(--grid)" stroke-dasharray="2 3"/><line x1="575.3" y1="10" x2="575.3" y2="306" stroke="var(--grid)" stroke-dasharray="2 3"/><text x="147.9" y="9" fill="var(--axis)" font-size="9" text-anchor="middle" font-weight="700">Q1</text><text x="320.5" y="9" fill="var(--axis)" font-size="9" text-anchor="middle" font-weight="700">Q2</text><text x="490.2" y="9" fill="var(--axis)" font-size="9" text-anchor="middle" font-weight="700">Q3</text><text x="662.6" y="9" fill="var(--axis)" font-size="9" text-anchor="middle" font-weight="700">Q4</text><line x1="60" y1="60.0" x2="750" y2="60.0" stroke="var(--axis)" stroke-width="1"/><text x="54" y="63.0" fill="var(--muted2)" font-size="9" text-anchor="end">0</text><rect x="60.0" y="118" width="128.7" height="186" fill="var(--shade)" opacity="0.45"/><text x="124.4" y="56.0" fill="var(--muted2)" font-size="9.5" font-weight="800" text-anchor="middle">0</text><text x="124.4" y="130" font-size="8.5" text-anchor="middle"><tspan fill="var(--teal)" font-weight="700">12</tspan><tspan fill="var(--muted2)">&#8211;</tspan><tspan fill="var(--gold)" font-weight="700">12</tspan></text><rect x="189.4" y="118" width="9.3" height="186" fill="var(--shade)" opacity="0.45"/><rect x="189.4" y="60.0" width="8.3" height="10.5" fill="var(--gold)" opacity="0.8" rx="2"/><rect x="198.8" y="39.0" width="22.4" height="21.0" fill="var(--teal)" opacity="0.8" rx="2"/><text x="210.5" y="35.0" fill="var(--teal)" font-size="9.5" font-weight="800" text-anchor="middle">+4</text><rect x="222.2" y="118" width="1.4" height="186" fill="var(--shade)" opacity="0.45"/><rect x="226.5" y="118" width="0.4" height="186" fill="var(--shade)" opacity="0.45"/><rect x="232.9" y="118" width="26.6" height="186" fill="var(--shade)" opacity="0.45"/><rect x="232.9" y="49.5" width="25.6" height="10.5" fill="var(--teal)" opacity="0.8" rx="2"/><text x="246.3" y="45.5" fill="var(--teal)" font-size="9.5" font-weight="800" text-anchor="middle">+2</text><rect x="259.6" y="39.0" width="24.5" height="21.0" fill="var(--teal)" opacity="0.8" rx="2"/><text x="272.3" y="35.0" fill="var(--teal)" font-size="9.5" font-weight="800" text-anchor="middle">+4</text><rect x="285.1" y="118" width="61.5" height="186" fill="var(--shade)" opacity="0.45"/><rect x="285.1" y="18.0" width="60.5" height="42.0" fill="var(--teal)" opacity="0.8" rx="2"/><text x="315.8" y="14.0" fill="var(--teal)" font-size="9.5" font-weight="800" text-anchor="middle">+8</text><text x="315.8" y="130" font-size="8.5" text-anchor="middle"><tspan fill="var(--teal)" font-weight="700">11</tspan><tspan fill="var(--muted2)">&#8211;</tspan><tspan fill="var(--gold)" font-weight="700">3</tspan></text><rect x="346.6" y="60.0" width="17.0" height="21.0" fill="var(--gold)" opacity="0.8" rx="2"/><rect x="364.5" y="118" width="8.3" height="186" fill="var(--shade)" opacity="0.45"/><rect x="364.5" y="39.0" width="7.3" height="21.0" fill="var(--teal)" opacity="0.8" rx="2"/><rect x="372.8" y="44.2" width="31.4" height="15.8" fill="var(--teal)" opacity="0.8" rx="2"/><text x="389.0" y="40.2" fill="var(--teal)" font-size="9.5" font-weight="800" text-anchor="middle">+3</text><rect x="405.2" y="118" width="36.7" height="186" fill="var(--shade)" opacity="0.45"/><rect x="405.2" y="60.0" width="35.7" height="5.2" fill="var(--gold)" opacity="0.8" rx="2"/><text x="423.5" y="75.2" fill="var(--gold)" font-size="9.5" font-weight="800" text-anchor="middle">-1</text><rect x="441.9" y="18.0" width="61.6" height="42.0" fill="var(--teal)" opacity="0.8" rx="2"/><text x="473.1" y="14.0" fill="var(--teal)" font-size="9.5" font-weight="800" text-anchor="middle">+8</text><text x="473.1" y="130" font-size="8.5" text-anchor="middle"><tspan fill="var(--teal)" font-weight="700">11</tspan><tspan fill="var(--muted2)">&#8211;</tspan><tspan fill="var(--gold)" font-weight="700">3</tspan></text><rect x="504.4" y="118" width="27.7" height="186" fill="var(--shade)" opacity="0.45"/><rect x="504.4" y="60.0" width="26.7" height="10.5" fill="var(--gold)" opacity="0.8" rx="2"/><text x="518.3" y="80.5" fill="var(--gold)" font-size="9.5" font-weight="800" text-anchor="middle">-2</text><rect x="532.1" y="60.0" width="24.2" height="15.8" fill="var(--gold)" opacity="0.8" rx="2"/><text x="544.7" y="85.8" fill="var(--gold)" font-size="9.5" font-weight="800" text-anchor="middle">-3</text><rect x="557.3" y="118" width="18.0" height="186" fill="var(--shade)" opacity="0.45"/><rect x="557.3" y="60.0" width="17.0" height="5.2" fill="var(--gold)" opacity="0.8" rx="2"/><rect x="575.3" y="60.0" width="13.4" height="5.2" fill="var(--gold)" opacity="0.8" rx="2"/><rect x="589.6" y="118" width="44.2" height="186" fill="var(--shade)" opacity="0.45"/><rect x="589.6" y="33.8" width="43.2" height="26.2" fill="var(--teal)" opacity="0.8" rx="2"/><text x="611.7" y="29.8" fill="var(--teal)" font-size="9.5" font-weight="800" text-anchor="middle">+5</text><text x="611.7" y="130" font-size="8.5" text-anchor="middle"><tspan fill="var(--teal)" font-weight="700">5</tspan><tspan fill="var(--muted2)">&#8211;</tspan><tspan fill="var(--gold)" font-weight="700">0</tspan></text><rect x="643.6" y="118" width="36.3" height="186" fill="var(--shade)" opacity="0.45"/><text x="661.7" y="56.0" fill="var(--muted2)" font-size="9.5" font-weight="800" text-anchor="middle">0</text><rect x="689.2" y="118" width="10.1" height="186" fill="var(--shade)" opacity="0.45"/><rect x="699.3" y="60.0" width="49.7" height="15.8" fill="var(--gold)" opacity="0.8" rx="2"/><text x="724.7" y="85.8" fill="var(--gold)" font-size="9.5" font-weight="800" text-anchor="middle">-3</text><text x="724.7" y="130" font-size="8.5" text-anchor="middle"><tspan fill="var(--teal)" font-weight="700">5</tspan><tspan fill="var(--muted2)">&#8211;</tspan><tspan fill="var(--gold)" font-weight="700">8</tspan></text><text x="52" y="144" fill="var(--ink)" font-size="10" font-weight="700" text-anchor="end">Miles</text><rect x="60.5" y="136" width="127.7" height="10" rx="3" fill="var(--teal)" opacity="0.55"/><rect x="189.2" y="136" width="1.5" height="10" rx="3" fill="var(--teal)" opacity="0.55"/><rect x="189.9" y="136" width="8.3" height="10" rx="3" fill="var(--teal)" opacity="0.55"/><rect x="199.3" y="136" width="22.4" height="10" rx="3" fill="var(--teal)" opacity="0.55"/><rect x="222.7" y="136" width="1.5" height="10" rx="3" fill="var(--teal)" opacity="0.55"/><rect x="224.1" y="136" width="1.9" height="10" rx="3" fill="var(--teal)" opacity="0.55"/><rect x="227.0" y="136" width="1.5" height="10" rx="3" fill="var(--teal)" opacity="0.55"/><rect x="227.3" y="136" width="5.1" height="10" rx="3" fill="var(--teal)" opacity="0.55"/><rect x="260.1" y="136" width="24.5" height="10" rx="3" fill="var(--teal)" opacity="0.55"/><rect x="285.6" y="136" width="60.5" height="10" rx="3" fill="var(--teal)" opacity="0.55"/><rect x="347.1" y="136" width="17.0" height="10" rx="3" fill="var(--teal)" opacity="0.55"/><rect x="365.0" y="136" width="7.3" height="10" rx="3" fill="var(--teal)" opacity="0.55"/><rect x="373.3" y="136" width="31.4" height="10" rx="3" fill="var(--teal)" opacity="0.55"/><rect x="405.7" y="136" width="35.7" height="10" rx="3" fill="var(--teal)" opacity="0.55"/><rect x="442.4" y="136" width="61.6" height="10" rx="3" fill="var(--teal)" opacity="0.55"/><rect x="575.8" y="136" width="13.4" height="10" rx="3" fill="var(--teal)" opacity="0.55"/><rect x="590.1" y="136" width="43.2" height="10" rx="3" fill="var(--teal)" opacity="0.55"/><rect x="634.4" y="136" width="8.7" height="10" rx="3" fill="var(--teal)" opacity="0.55"/><rect x="644.1" y="136" width="35.3" height="10" rx="3" fill="var(--teal)" opacity="0.55"/><text x="52" y="159" fill="var(--ink)" font-size="10" font-weight="700" text-anchor="end">Will</text><rect x="60.5" y="151" width="127.7" height="10" rx="3" fill="var(--teal)" opacity="0.55"/><rect x="189.2" y="151" width="1.5" height="10" rx="3" fill="var(--teal)" opacity="0.55"/><rect x="189.9" y="151" width="8.3" height="10" rx="3" fill="var(--teal)" opacity="0.55"/><rect x="199.3" y="151" width="22.4" height="10" rx="3" fill="var(--teal)" opacity="0.55"/><rect x="222.7" y="151" width="1.5" height="10" rx="3" fill="var(--teal)" opacity="0.55"/><rect x="224.1" y="151" width="1.9" height="10" rx="3" fill="var(--teal)" opacity="0.55"/><rect x="233.4" y="151" width="25.6" height="10" rx="3" fill="var(--teal)" opacity="0.55"/><rect x="260.1" y="151" width="24.5" height="10" rx="3" fill="var(--teal)" opacity="0.55"/><rect x="285.6" y="151" width="60.5" height="10" rx="3" fill="var(--teal)" opacity="0.55"/><rect x="347.1" y="151" width="17.0" height="10" rx="3" fill="var(--teal)" opacity="0.55"/><rect x="365.0" y="151" width="7.3" height="10" rx="3" fill="var(--teal)" opacity="0.55"/><rect x="373.3" y="151" width="31.4" height="10" rx="3" fill="var(--teal)" opacity="0.55"/><rect x="405.7" y="151" width="35.7" height="10" rx="3" fill="var(--teal)" opacity="0.55"/><rect x="442.4" y="151" width="61.6" height="10" rx="3" fill="var(--teal)" opacity="0.55"/><rect x="504.9" y="151" width="26.7" height="10" rx="3" fill="var(--teal)" opacity="0.55"/><rect x="532.6" y="151" width="24.2" height="10" rx="3" fill="var(--teal)" opacity="0.55"/><rect x="557.8" y="151" width="17.0" height="10" rx="3" fill="var(--teal)" opacity="0.55"/><rect x="575.8" y="151" width="13.4" height="10" rx="3" fill="var(--teal)" opacity="0.55"/><rect x="590.1" y="151" width="43.2" height="10" rx="3" fill="var(--teal)" opacity="0.55"/><rect x="634.4" y="151" width="8.7" height="10" rx="3" fill="var(--teal)" opacity="0.55"/><text x="52" y="174" fill="var(--ink)" font-size="10" font-weight="700" text-anchor="end">Henry</text><rect x="189.2" y="166" width="1.5" height="10" rx="3" fill="var(--teal)" opacity="0.55"/><rect x="189.9" y="166" width="8.3" height="10" rx="3" fill="var(--teal)" opacity="0.55"/><rect x="199.3" y="166" width="22.4" height="10" rx="3" fill="var(--teal)" opacity="0.55"/><rect x="222.7" y="166" width="1.5" height="10" rx="3" fill="var(--teal)" opacity="0.55"/><rect x="224.1" y="166" width="1.9" height="10" rx="3" fill="var(--teal)" opacity="0.55"/><rect x="227.0" y="166" width="1.5" height="10" rx="3" fill="var(--teal)" opacity="0.55"/><rect x="227.3" y="166" width="5.1" height="10" rx="3" fill="var(--teal)" opacity="0.55"/><rect x="233.4" y="166" width="25.6" height="10" rx="3" fill="var(--teal)" opacity="0.55"/><rect x="260.1" y="166" width="24.5" height="10" rx="3" fill="var(--teal)" opacity="0.55"/><rect x="365.0" y="166" width="7.3" height="10" rx="3" fill="var(--teal)" opacity="0.55"/><rect x="373.3" y="166" width="31.4" height="10" rx="3" fill="var(--teal)" opacity="0.55"/><rect x="442.4" y="166" width="61.6" height="10" rx="3" fill="var(--teal)" opacity="0.55"/><rect x="504.9" y="166" width="26.7" height="10" rx="3" fill="var(--teal)" opacity="0.55"/><rect x="532.6" y="166" width="24.2" height="10" rx="3" fill="var(--teal)" opacity="0.55"/><rect x="634.4" y="166" width="8.7" height="10" rx="3" fill="var(--teal)" opacity="0.55"/><rect x="644.1" y="166" width="35.3" height="10" rx="3" fill="var(--teal)" opacity="0.55"/><rect x="680.4" y="166" width="8.3" height="10" rx="3" fill="var(--teal)" opacity="0.55"/><rect x="689.7" y="166" width="9.1" height="10" rx="3" fill="var(--teal)" opacity="0.55"/><text x="52" y="189" fill="var(--ink)" font-size="10" font-weight="700" text-anchor="end">Collin</text><rect x="60.5" y="181" width="127.7" height="10" rx="3" fill="var(--teal)" opacity="0.55"/><rect x="189.2" y="181" width="1.5" height="10" rx="3" fill="var(--teal)" opacity="0.55"/><rect x="189.9" y="181" width="8.3" height="10" rx="3" fill="var(--teal)" opacity="0.55"/><rect x="199.3" y="181" width="22.4" height="10" rx="3" fill="var(--teal)" opacity="0.55"/><rect x="222.7" y="181" width="1.5" height="10" rx="3" fill="var(--teal)" opacity="0.55"/><rect x="227.3" y="181" width="5.1" height="10" rx="3" fill="var(--teal)" opacity="0.55"/><rect x="233.4" y="181" width="25.6" height="10" rx="3" fill="var(--teal)" opacity="0.55"/><rect x="260.1" y="181" width="24.5" height="10" rx="3" fill="var(--teal)" opacity="0.55"/><rect x="285.6" y="181" width="60.5" height="10" rx="3" fill="var(--teal)" opacity="0.55"/><rect x="347.1" y="181" width="17.0" height="10" rx="3" fill="var(--teal)" opacity="0.55"/><rect x="365.0" y="181" width="7.3" height="10" rx="3" fill="var(--teal)" opacity="0.55"/><rect x="405.7" y="181" width="35.7" height="10" rx="3" fill="var(--teal)" opacity="0.55"/><rect x="442.4" y="181" width="61.6" height="10" rx="3" fill="var(--teal)" opacity="0.55"/><rect x="504.9" y="181" width="26.7" height="10" rx="3" fill="var(--teal)" opacity="0.55"/><rect x="532.6" y="181" width="24.2" height="10" rx="3" fill="var(--teal)" opacity="0.55"/><rect x="557.8" y="181" width="17.0" height="10" rx="3" fill="var(--teal)" opacity="0.55"/><text x="52" y="204" fill="var(--ink)" font-size="10" font-weight="700" text-anchor="end">Mavric</text><rect x="60.5" y="196" width="127.7" height="10" rx="3" fill="var(--teal)" opacity="0.55"/><rect x="189.2" y="196" width="1.5" height="10" rx="3" fill="var(--teal)" opacity="0.55"/><rect x="189.9" y="196" width="8.3" height="10" rx="3" fill="var(--teal)" opacity="0.55"/><rect x="285.6" y="196" width="60.5" height="10" rx="3" fill="var(--teal)" opacity="0.55"/><rect x="347.1" y="196" width="17.0" height="10" rx="3" fill="var(--teal)" opacity="0.55"/><rect x="373.3" y="196" width="31.4" height="10" rx="3" fill="var(--teal)" opacity="0.55"/><rect x="405.7" y="196" width="35.7" height="10" rx="3" fill="var(--teal)" opacity="0.55"/><rect x="442.4" y="196" width="61.6" height="10" rx="3" fill="var(--teal)" opacity="0.55"/><rect x="504.9" y="196" width="26.7" height="10" rx="3" fill="var(--teal)" opacity="0.55"/><rect x="644.1" y="196" width="35.3" height="10" rx="3" fill="var(--teal)" opacity="0.55"/><rect x="680.4" y="196" width="8.3" height="10" rx="3" fill="var(--teal)" opacity="0.55"/><text x="52" y="219" fill="var(--ink)" font-size="10" font-weight="700" text-anchor="end">Xia</text><rect x="60.5" y="211" width="127.7" height="10" rx="3" fill="var(--teal)" opacity="0.55"/><rect x="189.2" y="211" width="1.5" height="10" rx="3" fill="var(--teal)" opacity="0.55"/><rect x="189.9" y="211" width="8.3" height="10" rx="3" fill="var(--teal)" opacity="0.55"/><rect x="285.6" y="211" width="60.5" height="10" rx="3" fill="var(--teal)" opacity="0.55"/><rect x="405.7" y="211" width="35.7" height="10" rx="3" fill="var(--teal)" opacity="0.55"/><rect x="590.1" y="211" width="43.2" height="10" rx="3" fill="var(--teal)" opacity="0.55"/><rect x="634.4" y="211" width="8.7" height="10" rx="3" fill="var(--teal)" opacity="0.55"/><rect x="644.1" y="211" width="35.3" height="10" rx="3" fill="var(--teal)" opacity="0.55"/><rect x="680.4" y="211" width="8.3" height="10" rx="3" fill="var(--teal)" opacity="0.55"/><rect x="689.7" y="211" width="9.1" height="10" rx="3" fill="var(--teal)" opacity="0.55"/><rect x="699.8" y="211" width="49.7" height="10" rx="3" fill="var(--teal)" opacity="0.55"/><text x="52" y="234" fill="var(--ink)" font-size="10" font-weight="700" text-anchor="end">Nash</text><rect x="222.7" y="226" width="1.5" height="10" rx="3" fill="var(--teal)" opacity="0.55"/><rect x="224.1" y="226" width="1.9" height="10" rx="3" fill="var(--teal)" opacity="0.55"/><rect x="227.0" y="226" width="1.5" height="10" rx="3" fill="var(--teal)" opacity="0.55"/><rect x="227.3" y="226" width="5.1" height="10" rx="3" fill="var(--teal)" opacity="0.55"/><rect x="233.4" y="226" width="25.6" height="10" rx="3" fill="var(--teal)" opacity="0.55"/><rect x="260.1" y="226" width="24.5" height="10" rx="3" fill="var(--teal)" opacity="0.55"/><rect x="532.6" y="226" width="24.2" height="10" rx="3" fill="var(--teal)" opacity="0.55"/><rect x="557.8" y="226" width="17.0" height="10" rx="3" fill="var(--teal)" opacity="0.55"/><rect x="575.8" y="226" width="13.4" height="10" rx="3" fill="var(--teal)" opacity="0.55"/><rect x="590.1" y="226" width="43.2" height="10" rx="3" fill="var(--teal)" opacity="0.55"/><text x="52" y="249" fill="var(--ink)" font-size="10" font-weight="700" text-anchor="end">Josh</text><rect x="189.9" y="241" width="8.3" height="10" rx="3" fill="var(--teal)" opacity="0.55"/><rect x="199.3" y="241" width="22.4" height="10" rx="3" fill="var(--teal)" opacity="0.55"/><rect x="222.7" y="241" width="1.5" height="10" rx="3" fill="var(--teal)" opacity="0.55"/><rect x="224.1" y="241" width="1.9" height="10" rx="3" fill="var(--teal)" opacity="0.55"/><rect x="227.0" y="241" width="1.5" height="10" rx="3" fill="var(--teal)" opacity="0.55"/><rect x="227.3" y="241" width="5.1" height="10" rx="3" fill="var(--teal)" opacity="0.55"/><rect x="233.4" y="241" width="25.6" height="10" rx="3" fill="var(--teal)" opacity="0.55"/><rect x="504.9" y="241" width="26.7" height="10" rx="3" fill="var(--teal)" opacity="0.55"/><rect x="532.6" y="241" width="24.2" height="10" rx="3" fill="var(--teal)" opacity="0.55"/><rect x="557.8" y="241" width="17.0" height="10" rx="3" fill="var(--teal)" opacity="0.55"/><rect x="575.8" y="241" width="13.4" height="10" rx="3" fill="var(--teal)" opacity="0.55"/><rect x="590.1" y="241" width="43.2" height="10" rx="3" fill="var(--teal)" opacity="0.55"/><rect x="634.4" y="241" width="8.7" height="10" rx="3" fill="var(--teal)" opacity="0.55"/><rect x="644.1" y="241" width="35.3" height="10" rx="3" fill="var(--teal)" opacity="0.55"/><text x="52" y="264" fill="var(--ink)" font-size="10" font-weight="700" text-anchor="end">Cooper</text><rect x="227.0" y="256" width="1.5" height="10" rx="3" fill="var(--teal)" opacity="0.55"/><rect x="347.1" y="256" width="17.0" height="10" rx="3" fill="var(--teal)" opacity="0.55"/><rect x="365.0" y="256" width="7.3" height="10" rx="3" fill="var(--teal)" opacity="0.55"/><rect x="373.3" y="256" width="31.4" height="10" rx="3" fill="var(--teal)" opacity="0.55"/><rect x="557.8" y="256" width="17.0" height="10" rx="3" fill="var(--teal)" opacity="0.55"/><rect x="575.8" y="256" width="13.4" height="10" rx="3" fill="var(--teal)" opacity="0.55"/><rect x="699.8" y="256" width="49.7" height="10" rx="3" fill="var(--teal)" opacity="0.55"/><text x="52" y="279" fill="var(--ink)" font-size="10" font-weight="700" text-anchor="end">JacobBlack</text><rect x="680.4" y="271" width="8.3" height="10" rx="3" fill="var(--teal)" opacity="0.55"/><rect x="689.7" y="271" width="9.1" height="10" rx="3" fill="var(--teal)" opacity="0.55"/><rect x="699.8" y="271" width="49.7" height="10" rx="3" fill="var(--teal)" opacity="0.55"/><text x="52" y="294" fill="var(--ink)" font-size="10" font-weight="700" text-anchor="end">Gayrett</text><rect x="680.4" y="286" width="8.3" height="10" rx="3" fill="var(--teal)" opacity="0.55"/><rect x="689.7" y="286" width="9.1" height="10" rx="3" fill="var(--teal)" opacity="0.55"/><rect x="699.8" y="286" width="49.7" height="10" rx="3" fill="var(--teal)" opacity="0.55"/><text x="52" y="309" fill="var(--ink)" font-size="10" font-weight="700" text-anchor="end">Jack</text><rect x="689.7" y="301" width="9.1" height="10" rx="3" fill="var(--teal)" opacity="0.55"/><rect x="699.8" y="301" width="49.7" height="10" rx="3" fill="var(--teal)" opacity="0.55"/></svg></div>
+  </div>
+
+  <div class="pad" style="padding-top:12px;padding-bottom:6px">
+    <h2 class="sec" style="margin-top:0">Lineups &mdash; Combined Across the Game</h2>
+    <table>
+      <thead><tr><th style="text-align:left">Lineup</th><th>Stints</th><th>Minutes</th><th class="teal">Home</th><th class="gold">Away</th><th>Net</th></tr></thead>
+      <tbody><tr><td class="lab" style="text-align:left;font-weight:700;font-size:10.5px">Collin &middot; Mavric &middot; Miles &middot; Will &middot; Xia</td><td>3</td><td>10:31</td><td><b class="teal">24</b></td><td><b class="gold">17</b></td><td><b class="teal">+7</b></td></tr><tr><td class="lab" style="text-align:left;font-weight:700;font-size:10.5px">Collin &middot; Henry &middot; Mavric &middot; Miles &middot; Will</td><td>1</td><td>2:54</td><td><b class="teal">11</b></td><td><b class="gold">3</b></td><td><b class="teal">+8</b></td></tr><tr><td class="lab" style="text-align:left;font-weight:700;font-size:10.5px">Collin &middot; Henry &middot; Josh &middot; Nash &middot; Will</td><td>2</td><td>2:24</td><td><b class="teal">2</b></td><td><b class="gold">3</b></td><td><b class="gold">-1</b></td></tr><tr><td class="lab" style="text-align:left;font-weight:700;font-size:10.5px">Cooper &middot; Gayrett &middot; Jack &middot; JacobBlack &middot; Xia</td><td>1</td><td>2:21</td><td><b class="teal">5</b></td><td><b class="gold">8</b></td><td><b class="gold">-3</b></td></tr><tr><td class="lab" style="text-align:left;font-weight:700;font-size:10.5px">Josh &middot; Miles &middot; Nash &middot; Will &middot; Xia</td><td>1</td><td>2:03</td><td><b class="teal">5</b></td><td><b class="gold">0</b></td><td><b class="teal">+5</b></td></tr><tr><td class="lab" style="text-align:left;font-weight:700;font-size:10.5px">Henry &middot; Josh &middot; Mavric &middot; Miles &middot; Xia</td><td>1</td><td>1:41</td><td><b class="teal">4</b></td><td><b class="gold">4</b></td><td><b class="teal">0</b></td></tr><tr><td class="lab" style="text-align:left;font-weight:700;font-size:10.5px">Cooper &middot; Henry &middot; Mavric &middot; Miles &middot; Will</td><td>1</td><td>1:30</td><td><b class="teal">5</b></td><td><b class="gold">2</b></td><td><b class="teal">+3</b></td></tr><tr><td class="lab" style="text-align:left;font-weight:700;font-size:10.5px">Collin &middot; Henry &middot; Josh &middot; Mavric &middot; Will</td><td>1</td><td>1:17</td><td><b class="teal">0</b></td><td><b class="gold">2</b></td><td><b class="gold">-2</b></td></tr><tr><td class="lab" style="text-align:left;font-weight:700;font-size:10.5px">Collin &middot; Henry &middot; Miles &middot; Nash &middot; Will</td><td>1</td><td>1:11</td><td><b class="teal">4</b></td><td><b class="gold">0</b></td><td><b class="teal">+4</b></td></tr><tr><td class="lab" style="text-align:left;font-weight:700;font-size:10.5px">Collin &middot; Henry &middot; Josh &middot; Miles &middot; Will</td><td>1</td><td>1:05</td><td><b class="teal">4</b></td><td><b class="gold">0</b></td><td><b class="teal">+4</b></td></tr><tr><td class="lab" style="text-align:left;font-weight:700;font-size:10.5px">Collin &middot; Cooper &middot; Mavric &middot; Miles &middot; Will</td><td>1</td><td>0:50</td><td><b class="teal">0</b></td><td><b class="gold">4</b></td><td><b class="gold">-4</b></td></tr><tr><td class="lab" style="text-align:left;font-weight:700;font-size:10.5px">Collin &middot; Cooper &middot; Josh &middot; Nash &middot; Will</td><td>1</td><td>0:50</td><td><b class="teal">1</b></td><td><b class="gold">2</b></td><td><b class="gold">-1</b></td></tr><tr><td class="lab" style="text-align:left;font-weight:700;font-size:10.5px">Cooper &middot; Josh &middot; Miles &middot; Nash &middot; Will</td><td>1</td><td>0:40</td><td><b class="teal">2</b></td><td><b class="gold">3</b></td><td><b class="gold">-1</b></td></tr><tr><td class="lab" style="text-align:left;font-weight:700;font-size:10.5px">Gayrett &middot; Henry &middot; Jack &middot; JacobBlack &middot; Xia</td><td>1</td><td>0:28</td><td><b class="teal">0</b></td><td><b class="gold">0</b></td><td><b class="teal">0</b></td></tr><tr><td class="lab" style="text-align:left;font-weight:700;font-size:10.5px">Henry &middot; Josh &middot; Miles &middot; Will &middot; Xia</td><td>1</td><td>0:27</td><td><b class="teal">2</b></td><td><b class="gold">2</b></td><td><b class="teal">0</b></td></tr><tr><td class="lab" style="text-align:left;font-weight:700;font-size:10.5px">Collin &middot; Henry &middot; Josh &middot; Mavric &middot; Miles &middot; Will &middot; Xia</td><td>1</td><td>0:26</td><td><b class="teal">0</b></td><td><b class="gold">2</b></td><td><b class="gold">-2</b></td></tr><tr><td class="lab" style="text-align:left;font-weight:700;font-size:10.5px">Gayrett &middot; Henry &middot; JacobBlack &middot; Mavric &middot; Xia</td><td>1</td><td>0:26</td><td><b class="teal">0</b></td><td><b class="gold">0</b></td><td><b class="teal">0</b></td></tr><tr><td class="lab" style="text-align:left;font-weight:700;font-size:10.5px">Collin &middot; Cooper &middot; Henry &middot; Miles &middot; Will</td><td>1</td><td>0:23</td><td><b class="teal">4</b></td><td><b class="gold">0</b></td><td><b class="teal">+4</b></td></tr><tr><td class="lab" style="text-align:left;font-weight:700;font-size:10.5px">Collin &middot; Henry &middot; Josh &middot; Miles &middot; Nash</td><td>1</td><td>0:17</td><td><b class="teal">0</b></td><td><b class="gold">0</b></td><td><b class="teal">0</b></td></tr><tr><td class="lab" style="text-align:left;font-weight:700;font-size:10.5px">Henry &middot; Josh &middot; Miles &middot; Nash &middot; Will</td><td>1</td><td>0:08</td><td><b class="teal">0</b></td><td><b class="gold">0</b></td><td><b class="teal">0</b></td></tr><tr><td class="lab" style="text-align:left;font-weight:700;font-size:10.5px">Collin &middot; Henry &middot; Josh &middot; Miles &middot; Nash &middot; Will</td><td>1</td><td>0:04</td><td><b class="teal">0</b></td><td><b class="gold">0</b></td><td><b class="teal">0</b></td></tr><tr><td class="lab" style="text-align:left;font-weight:700;font-size:10.5px">Collin &middot; Henry &middot; Mavric &middot; Miles &middot; Will &middot; Xia</td><td>1</td><td>0:02</td><td><b class="teal">0</b></td><td><b class="gold">0</b></td><td><b class="teal">0</b></td></tr><tr><td class="lab" style="text-align:left;font-weight:700;font-size:10.5px">Cooper &middot; Henry &middot; Josh &middot; Miles &middot; Nash</td><td>1</td><td>0:01</td><td><b class="teal">0</b></td><td><b class="gold">0</b></td><td><b class="teal">0</b></td></tr></tbody>
+    </table>
+    <div class="muted2" style="font-size:10px;margin-top:8px">Identical five-man groups combined across all their stretches on the floor together. Small samples &mdash; a lineup that played 90 seconds can swing wildly.</div>
+  </div>
+
+  <div class="foot"><span>Player tracking via Sub In/Out events</span><span>Hoop Rhythm Tracker &nbsp;&middot;&nbsp; Page 3 of 3</span></div>
+</div>
+
+
+<script>
+
+var HOME_NAME="Aliso", AWAY_NAME="University";
+var MARGIN=[[0, 0], [21, -2], [47, -1], [75, 2], [89, 0], [106, 3], [143, 5], [156, 3], [164, 2], [164, 1], [200, -1], [243, -3], [296, 0], [385, -2], [411, 1], [439, 2], [523, 4], [555, 5], [555, 6], [610, 8], [649, 10], [672, 7], [704, 8], [731, 11], [755, 13], [777, 16], [812, 14], [837, 12], [847, 13], [847, 14], [860, 16], [887, 14], [903, 17], [915, 19], [985, 17], [1033, 18], [1062, 17], [1074, 19], [1119, 22], [1143, 24], [1157, 26], [1169, 28], [1223, 26], [1293, 24], [1368, 21], [1383, 22], [1389, 20], [1445, 17], [1454, 19], [1482, 21], [1582, 23], [1582, 24], [1596, 25], [1596, 26], [1609, 24], [1637, 26], [1669, 24], [1677, 26], [1704, 24], [1801, 21], [1837, 19], [1859, 22], [1907, 24], [1919, 21]];
+var MOM={tMax:1919,mMin:-4,mMax:28,grid:[-4, -2, 0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28],seps:[489, 960, 1433],labels:[["Q1", 244.5], ["Q2", 724.5], ["Q3", 1196.5], ["Q4", 1676.0]],finalM:21};
+var CONV={"Q1": [47, 44], "Q2": [67, 22], "Q3": [44, 38], "Q4": [47, 41]};
+var DONUTS=[["Q1", 55, 45, "8:09"], ["Q2", 61, 39, "7:51"], ["Q3", 48, 52, "7:53"], ["Q4", 61, 39, "8:06"]];
+var POSS={"Q1": [{"q": "Q1", "t": "AWAY", "m": "2", "s": 21}, {"q": "Q1", "t": "HOME", "m": "1", "s": 47}, {"q": "Q1", "t": "AWAY", "m": "T", "s": 65}, {"q": "Q1", "t": "HOME", "m": "3", "s": 75}, {"q": "Q1", "t": "AWAY", "m": "2", "s": 89}, {"q": "Q1", "t": "HOME", "m": "3", "s": 106}, {"q": "Q1", "t": "AWAY", "m": "X", "s": 139}, {"q": "Q1", "t": "HOME", "m": "2", "s": 143}, {"q": "Q1", "t": "AWAY", "m": "2", "s": 156}, {"q": "Q1", "t": "HOME", "m": "T", "s": 160}, {"q": "Q1", "t": "AWAY", "m": "2", "s": 164}, {"q": "Q1", "t": "HOME", "m": "T", "s": 183}, {"q": "Q1", "t": "AWAY", "m": "2", "s": 200}, {"q": "Q1", "t": "HOME", "m": "X", "s": 240}, {"q": "Q1", "t": "AWAY", "m": "2", "s": 243}, {"q": "Q1", "t": "HOME", "m": "X", "s": 251}, {"q": "Q1", "t": "AWAY", "m": "X", "s": 259}, {"q": "Q1", "t": "HOME", "m": "X", "s": 270}, {"q": "Q1", "t": "AWAY", "m": "X", "s": 276}, {"q": "Q1", "t": "HOME", "m": "3", "s": 296}, {"q": "Q1", "t": "AWAY", "m": "X", "s": 306}, {"q": "Q1", "t": "HOME", "m": "T", "s": 321}, {"q": "Q1", "t": "AWAY", "m": "T", "s": 343}, {"q": "Q1", "t": "HOME", "m": "X", "s": 357}, {"q": "Q1", "t": "AWAY", "m": "X", "s": 379}, {"q": "Q1", "t": "HOME", "m": "X", "s": 383}, {"q": "Q1", "t": "AWAY", "m": "2", "s": 385}, {"q": "Q1", "t": "HOME", "m": "3", "s": 411}, {"q": "Q1", "t": "AWAY", "m": "T", "s": 437}, {"q": "Q1", "t": "HOME", "m": "1", "s": 439}, {"q": "Q1", "t": "AWAY", "m": "T", "s": 464}], "Q2": [{"q": "Q2", "t": "HOME", "m": "F", "s": 500}, {"q": "Q2", "t": "AWAY", "m": "T", "s": 513}, {"q": "Q2", "t": "HOME", "m": "2", "s": 523}, {"q": "Q2", "t": "AWAY", "m": "T", "s": 545}, {"q": "Q2", "t": "HOME", "m": "2", "s": 555}, {"q": "Q2", "t": "AWAY", "m": "X", "s": 565}, {"q": "Q2", "t": "HOME", "m": "X", "s": 577}, {"q": "Q2", "t": "AWAY", "m": "T", "s": 577}, {"q": "Q2", "t": "HOME", "m": "2", "s": 610}, {"q": "Q2", "t": "AWAY", "m": "F", "s": 634}, {"q": "Q2", "t": "HOME", "m": "2", "s": 649}, {"q": "Q2", "t": "AWAY", "m": "3", "s": 672}, {"q": "Q2", "t": "HOME", "m": "1", "s": 704}, {"q": "Q2", "t": "AWAY", "m": "T", "s": 706}, {"q": "Q2", "t": "HOME", "m": "3", "s": 731}, {"q": "Q2", "t": "AWAY", "m": "X", "s": 746}, {"q": "Q2", "t": "HOME", "m": "2", "s": 755}, {"q": "Q2", "t": "AWAY", "m": "T", "s": 760}, {"q": "Q2", "t": "HOME", "m": "T", "s": 772}, {"q": "Q2", "t": "AWAY", "m": "T", "s": 772}, {"q": "Q2", "t": "HOME", "m": "3", "s": 777}, {"q": "Q2", "t": "AWAY", "m": "X", "s": 800}, {"q": "Q2", "t": "HOME", "m": "T", "s": 812}, {"q": "Q2", "t": "AWAY", "m": "2", "s": 812}, {"q": "Q2", "t": "HOME", "m": "T", "s": 832}, {"q": "Q2", "t": "AWAY", "m": "2", "s": 837}, {"q": "Q2", "t": "HOME", "m": "2", "s": 847}, {"q": "Q2", "t": "AWAY", "m": "X", "s": 856}, {"q": "Q2", "t": "HOME", "m": "2", "s": 860}, {"q": "Q2", "t": "AWAY", "m": "T", "s": 870}, {"q": "Q2", "t": "HOME", "m": "X", "s": 877}, {"q": "Q2", "t": "AWAY", "m": "2", "s": 887}, {"q": "Q2", "t": "HOME", "m": "3", "s": 903}, {"q": "Q2", "t": "AWAY", "m": "T", "s": 913}, {"q": "Q2", "t": "HOME", "m": "2", "s": 915}, {"q": "Q2", "t": "AWAY", "m": "X", "s": 927}], "Q3": [{"q": "Q3", "t": "HOME", "m": "X", "s": 982}, {"q": "Q3", "t": "AWAY", "m": "2", "s": 985}, {"q": "Q3", "t": "AWAY", "m": "X", "s": 997}, {"q": "Q3", "t": "HOME", "m": "F", "s": 999}, {"q": "Q3", "t": "AWAY", "m": "T", "s": 1030}, {"q": "Q3", "t": "HOME", "m": "1", "s": 1033}, {"q": "Q3", "t": "AWAY", "m": "1", "s": 1062}, {"q": "Q3", "t": "HOME", "m": "2", "s": 1074}, {"q": "Q3", "t": "AWAY", "m": "T", "s": 1107}, {"q": "Q3", "t": "HOME", "m": "3", "s": 1119}, {"q": "Q3", "t": "AWAY", "m": "X", "s": 1133}, {"q": "Q3", "t": "HOME", "m": "2", "s": 1143}, {"q": "Q3", "t": "AWAY", "m": "T", "s": 1155}, {"q": "Q3", "t": "HOME", "m": "2", "s": 1157}, {"q": "Q3", "t": "AWAY", "m": "T", "s": 1167}, {"q": "Q3", "t": "HOME", "m": "2", "s": 1169}, {"q": "Q3", "t": "AWAY", "m": "X", "s": 1180}, {"q": "Q3", "t": "HOME", "m": "T", "s": 1194}, {"q": "Q3", "t": "AWAY", "m": "2", "s": 1223}, {"q": "Q3", "t": "HOME", "m": "F", "s": 1236}, {"q": "Q3", "t": "AWAY", "m": "X", "s": 1265}, {"q": "Q3", "t": "HOME", "m": "T", "s": 1278}, {"q": "Q3", "t": "AWAY", "m": "2", "s": 1293}, {"q": "Q3", "t": "HOME", "m": "T", "s": 1296}, {"q": "Q3", "t": "AWAY", "m": "T", "s": 1326}, {"q": "Q3", "t": "HOME", "m": "X", "s": 1334}, {"q": "Q3", "t": "AWAY", "m": "X", "s": 1350}, {"q": "Q3", "t": "HOME", "m": "T", "s": 1356}, {"q": "Q3", "t": "AWAY", "m": "3", "s": 1368}, {"q": "Q3", "t": "HOME", "m": "1", "s": 1383}, {"q": "Q3", "t": "AWAY", "m": "2", "s": 1389}, {"q": "Q3", "t": "HOME", "m": "X", "s": 1433}], "Q4": [{"q": "Q4", "t": "AWAY", "m": "3", "s": 1445}, {"q": "Q4", "t": "HOME", "m": "2", "s": 1454}, {"q": "Q4", "t": "AWAY", "m": "T", "s": 1457}, {"q": "Q4", "t": "HOME", "m": "2", "s": 1482}, {"q": "Q4", "t": "AWAY", "m": "T", "s": 1489}, {"q": "Q4", "t": "HOME", "m": "X", "s": 1501}, {"q": "Q4", "t": "AWAY", "m": "X", "s": 1515}, {"q": "Q4", "t": "HOME", "m": "T", "s": 1531}, {"q": "Q4", "t": "AWAY", "m": "X", "s": 1534}, {"q": "Q4", "t": "HOME", "m": "X", "s": 1562}, {"q": "Q4", "t": "AWAY", "m": "X", "s": 1569}, {"q": "Q4", "t": "HOME", "m": "F", "s": 1570}, {"q": "Q4", "t": "AWAY", "m": "T", "s": 1576}, {"q": "Q4", "t": "HOME", "m": "3", "s": 1582}, {"q": "Q4", "t": "AWAY", "m": "T", "s": 1589}, {"q": "Q4", "t": "HOME", "m": "2", "s": 1596}, {"q": "Q4", "t": "AWAY", "m": "2", "s": 1609}, {"q": "Q4", "t": "HOME", "m": "2", "s": 1637}, {"q": "Q4", "t": "AWAY", "m": "T", "s": 1651}, {"q": "Q4", "t": "HOME", "m": "X", "s": 1665}, {"q": "Q4", "t": "AWAY", "m": "2", "s": 1669}, {"q": "Q4", "t": "HOME", "m": "2", "s": 1677}, {"q": "Q4", "t": "AWAY", "m": "2", "s": 1704}, {"q": "Q4", "t": "HOME", "m": "T", "s": 1724}, {"q": "Q4", "t": "HOME", "m": "X", "s": 1749}, {"q": "Q4", "t": "AWAY", "m": "X", "s": 1762}, {"q": "Q4", "t": "HOME", "m": "T", "s": 1778}, {"q": "Q4", "t": "AWAY", "m": "3", "s": 1801}, {"q": "Q4", "t": "HOME", "m": "T", "s": 1825}, {"q": "Q4", "t": "AWAY", "m": "2", "s": 1837}, {"q": "Q4", "t": "HOME", "m": "3", "s": 1859}, {"q": "Q4", "t": "AWAY", "m": "T", "s": 1890}, {"q": "Q4", "t": "HOME", "m": "2", "s": 1907}, {"q": "Q4", "t": "AWAY", "m": "3", "s": 1919}]};
+var QSCORE={"Q1": [16, 14], "Q2": [26, 9], "Q3": [13, 12], "Q4": [18, 17]};
+var COURT={"HOME": {"col": "--teal", "three_val": "9 made \u00b7 27 pts", "two_val": "17 made \u00b7 34 pts", "ft_val": "12 / 18 \u00b7 67%", "fg": "26 / 45", "fgpct": 58}, "AWAY": {"col": "--gold", "three_val": "5 made \u00b7 15 pts", "two_val": "17 made \u00b7 34 pts", "ft_val": "3 / 8 \u00b7 38%", "fg": "22 / 47", "fgpct": 47}};
+var PORDER=["Q1", "Q2", "Q3", "Q4"]; var PLBL={"Q1": "Q1", "Q2": "Q2", "Q3": "Q3", "Q4": "Q4"};
+
+function cvar(n){return getComputedStyle(document.body).getPropertyValue(n).trim();}
+function drawMomentum(){
+  var svg=document.getElementById('momentum'); svg.innerHTML='';
+  var W=760,H=190,padL=58,padR=12,padT=14,padB=20, tMax=MOM.tMax,mMin=MOM.mMin,mMax=MOM.mMax;
+  var ns='http://www.w3.org/2000/svg';
+  var TEAL=cvar('--teal'),GOLD=cvar('--gold'),GRID=cvar('--grid'),AXIS=cvar('--axis'),MU=cvar('--muted2'),
+      TAREA=cvar('--tealarea'),GAREA=cvar('--goldarea'),INK=cvar('--ink');
+  function x(t){return padL+(t/tMax)*(W-padL-padR);}
+  function y(m){return padT+(1-(m-mMin)/(mMax-mMin))*(H-padT-padB);}
+  function mk(tag,a,txt){var e=document.createElementNS(ns,tag);for(var k in a)e.setAttribute(k,a[k]);if(txt!=null)e.textContent=txt;svg.appendChild(e);return e;}
+  MOM.grid.forEach(function(m){
+    mk('line',{x1:padL,x2:W-padR,y1:y(m),y2:y(m),stroke:GRID,'stroke-width':m===0?0:1});
+    if(m!==0) mk('text',{x:padL-8,y:y(m)+3,fill:MU,'font-size':9,'text-anchor':'end'},(m>0?'+':'')+m);
+  });
+  MOM.seps.forEach(function(t){mk('line',{x1:x(t),x2:x(t),y1:padT,y2:H-padB,stroke:GRID,'stroke-dasharray':'2 3'});});
+  MOM.labels.forEach(function(L){mk('text',{x:x(L[1]),y:H-6,fill:MU,'font-size':10,'text-anchor':'middle','font-weight':700},L[0]);});
+  var d='M '+x(0)+' '+y(0);
+  for(var i=1;i<MARGIN.length;i++){d+=' L '+x(MARGIN[i][0])+' '+y(MARGIN[i-1][1])+' L '+x(MARGIN[i][0])+' '+y(MARGIN[i][1]);}
+  var area=d+' L '+x(tMax)+' '+y(0)+' Z';
+  var defs=mk('defs',{});
+  function clip(id,yy,hh){var cp=document.createElementNS(ns,'clipPath');cp.setAttribute('id',id);var r=document.createElementNS(ns,'rect');r.setAttribute('x',0);r.setAttribute('y',yy);r.setAttribute('width',W);r.setAttribute('height',hh);cp.appendChild(r);defs.appendChild(cp);}
+  clip('above',padT-2,y(0)-(padT-2)); clip('below',y(0),(H-padB)-y(0));
+  mk('path',{d:area,fill:TAREA,'clip-path':'url(#above)'});
+  mk('path',{d:area,fill:GAREA,'clip-path':'url(#below)'});
+  mk('line',{x1:padL,x2:W-padR,y1:y(0),y2:y(0),stroke:AXIS,'stroke-width':1.5});
+  mk('text',{x:padL-8,y:y(0)+3,fill:INK,'font-size':9,'text-anchor':'end','font-weight':700},'TIE');
+  mk('text',{x:6,y:y(Math.min(mMax,1))+3,fill:TEAL,'font-size':9.5,'font-weight':800},'AHEAD');
+  mk('text',{x:6,y:y(Math.max(mMin,-4))+3,fill:GOLD,'font-size':9.5,'font-weight':800},'TRAILING');
+  mk('path',{d:d,fill:'none',stroke:GOLD,'stroke-width':2});
+  mk('circle',{cx:x(tMax),cy:y(MOM.finalM),r:3.5,fill:GOLD});
+  mk('text',{x:x(tMax)-4,y:y(MOM.finalM)-8,fill:GOLD,'font-size':9,'text-anchor':'end','font-weight':700},(MOM.finalM>0?'+':'')+MOM.finalM);
+  var hp=Math.max.apply(null,MARGIN.map(function(p){return p[1];}));
+  var ap=Math.min.apply(null,MARGIN.map(function(p){return p[1];}));
+  document.getElementById('momnote').textContent='Biggest lead: '+HOME_NAME+' +'+Math.max(0,hp)+' · '+AWAY_NAME+' +'+Math.max(0,-ap);
+}
+function drawDonuts(){
+  var wrap=document.getElementById('donuts'); wrap.innerHTML='';
+  var TEAL=cvar('--teal'),GOLD=cvar('--gold'),INK=cvar('--ink');
+  DONUTS.forEach(function(q){
+    var home=q[1],r=20,c=2*Math.PI*r,off=c*(1-home/100);
+    var div=document.createElement('div');div.className='donut';
+    div.innerHTML='<div class="qh">'+q[0]+'</div>'+
+      '<svg viewBox="0 0 54 54" width="52" height="52">'+
+      '<circle cx="27" cy="27" r="'+r+'" fill="none" stroke="'+GOLD+'" stroke-width="8"/>'+
+      '<circle cx="27" cy="27" r="'+r+'" fill="none" stroke="'+TEAL+'" stroke-width="8" stroke-dasharray="'+c+'" stroke-dashoffset="'+off+'" transform="rotate(-90 27 27)"/>'+
+      '<text x="27" y="30.5" text-anchor="middle" fill="'+INK+'" font-size="10.5" font-weight="800">'+q[3]+'</text></svg>'+
+      '<div class="pc"><span class="teal">'+q[1]+'%</span> <span class="muted2">·</span> <span class="gold">'+q[2]+'%</span></div>';
+    wrap.appendChild(div);
+  });
+}
+function drawConv(){
+  var wrap=document.getElementById('conv'); wrap.innerHTML='';
+  PORDER.forEach(function(q){
+    if(!CONV[q])return;
+    var h=CONV[q][0], a=CONV[q][1];
+    var hh=Math.round(h/100*70), ah=Math.round(a/100*70);
+    var div=document.createElement('div');div.className='convq';
+    div.innerHTML='<div class="convtrack">'+
+      '<div class="convbar h" style="height:'+hh+'px"><span>'+h+'%</span></div>'+
+      '<div class="convbar a" style="height:'+ah+'px"><span>'+a+'%</span></div></div>'+
+      '<div class="qh">'+(PLBL[q]||q)+'</div>';
+    wrap.appendChild(div);
+  });
+}
+function drawCourt(team){
+  var d=COURT[team], col=cvar(d.col), ink=cvar('--ink'), panel=cvar('--panel'), line=cvar('--line');
+  var light=document.body.classList.contains('light');
+  var lineCol = light ? '#3f4854' : col, outerStroke = light ? '#3f4854' : line;
+  var keyOp = light ? '0' : '0.09';
+  var oMid=light?0.8:0.55, oKey=light?0.8:0.5, o3=light?0.85:0.65, oRect=light?0.85:1;
+  function chip(y,label,val){
+    return '<rect x="26" y="'+(y-15)+'" width="188" height="30" rx="8" fill="'+panel+'" fill-opacity="0.92" stroke="'+col+'" stroke-opacity="0.55"/>'+
+      '<text x="38" y="'+(y+4)+'" fill="'+col+'" font-size="12.5" font-weight="800">'+label+'</text>'+
+      '<text x="202" y="'+(y+4)+'" text-anchor="end" fill="'+ink+'" font-size="10.5" font-weight="700">'+val+'</text>';
+  }
+  var svg='<svg viewBox="0 0 240 256" width="100%">'+
+    '<rect x="6" y="6" width="228" height="244" rx="10" fill="'+panel+'" stroke="'+outerStroke+'" stroke-opacity="'+oRect+'"/>'+
+    '<path d="M94,6 A26,26 0 0 0 146,6" fill="none" stroke="'+lineCol+'" stroke-opacity="'+oMid+'" stroke-width="1.5"/>'+
+    '<rect x="88" y="142" width="64" height="108" fill="'+col+'" fill-opacity="'+keyOp+'" stroke="'+lineCol+'" stroke-opacity="'+oKey+'" stroke-width="1.4"/>'+
+    '<circle cx="120" cy="142" r="30" fill="none" stroke="'+lineCol+'" stroke-opacity="'+oKey+'" stroke-width="1.4"/>'+
+    '<path d="M28,250 L28,134 A128,128 0 0 1 212,134 L212,250" fill="none" stroke="'+lineCol+'" stroke-opacity="'+o3+'" stroke-width="1.7"/>'+
+    '<line x1="103" y1="230" x2="137" y2="230" stroke="'+lineCol+'" stroke-width="2.4"/>'+
+    '<circle cx="120" cy="223" r="6" fill="none" stroke="'+lineCol+'" stroke-width="2"/>'+
+    chip(58,'3PT', d.three_val)+chip(128,'2PT', d.two_val)+chip(198,'FT', d.ft_val)+
+    '</svg>';
+  document.getElementById('court-'+team).innerHTML=svg;
+}
+function cellHTML(p,team){
+  if(!p || p.t!==team) return '<div class="cell"></div>';
+  var side = team==='HOME'?'h':'a';
+  if(/^\d/.test(p.m)) return '<div class="cell score '+side+'">'+p.m+'</div>';
+  if(p.m==='X') return '<div class="cell miss '+side+'">X</div>';
+  return '<div class="cell ev '+side+'">'+p.m+'</div>';
+}
+function buildFlow(){
+  var flow=document.getElementById('flow'); flow.innerHTML='';
+  PORDER.forEach(function(q){
+    var seq=POSS[q]; if(!seq)return;
+    var hpts=QSCORE[q][0], apts=QSCORE[q][1];
+    var hc=seq.filter(function(p){return p.t==='HOME'}).length;
+    var ac=seq.filter(function(p){return p.t==='AWAY'}).length;
+    var top='',bot='';
+    seq.forEach(function(p){ top+=cellHTML(p,'HOME'); bot+=cellHTML(p,'AWAY'); });
+    var diff=hpts-apts;
+    var dcls=diff>0?'teal':(diff<0?'gold':'muted2');
+    var dtxt=diff===0?'Even':((diff>0?'+':'−')+Math.abs(diff));
+    var blk=document.createElement('div');blk.className='qblock';
+    blk.innerHTML='<div class="qbhead"><span class="ql">'+(PLBL[q]||q)+'</span>'+
+      '<div style="text-align:right">'+
+        '<div class="qs"><span class="teal">'+HOME_NAME+' '+hpts+'</span> &ndash; <span class="gold">'+apts+'</span> '+AWAY_NAME+'</div>'+
+        '<div class="qdiff">margin (H&minus;A) <b class="'+dcls+'">'+dtxt+'</b></div>'+
+      '</div></div>'+
+      '<div class="lanes"><div class="lanetag"><div class="h">HOME</div><div class="a" style="margin-top:5px">AWAY</div></div>'+
+      '<div class="lanewrap"><div class="lane">'+top+'</div><div class="lane">'+bot+'</div></div></div>'+
+      '<div class="qbfoot"><span>'+seq.length+' possessions &nbsp;·&nbsp; HOME '+hc+' · AWAY '+ac+'</span><span>earlier &rarr; later</span></div>';
+    flow.appendChild(blk);
+  });
+}
+function fitPrint(){
+  var pageW=200*96/25.4, pageH=263*96/25.4, safety=0.985;
+  document.querySelectorAll('.sheet').forEach(function(s){
+    s.style.zoom=1; var h=s.getBoundingClientRect().height;
+    var z=Math.min(pageW/820, pageH/h)*safety; if(z<1) s.style.zoom=z;
+  });
+}
+function render(){ drawCourt('HOME'); drawCourt('AWAY'); drawMomentum(); drawDonuts(); drawConv(); buildFlow();
+  if(new URLSearchParams(location.search).get('fit')) fitPrint(); }
+(function(){
+  var p=new URLSearchParams(location.search);
+  var t=p.get('theme')||'dark';
+  document.body.className = t + (p.get('export')?' export':'');
+  document.getElementById('toggle').textContent = t==='dark' ? '☀ Light mode' : '☾ Dark mode';
+})();
+document.getElementById('toggle').addEventListener('click',function(){
+  var dark=document.body.classList.contains('dark');
+  document.body.classList.toggle('dark',!dark);
+  document.body.classList.toggle('light',dark);
+  this.textContent = dark ? '☾ Dark mode' : '☀ Light mode';
+  render();
+});
+document.getElementById('copyraw').addEventListener('click',function(){
+  var btn=this;
+  var txt=(document.getElementById('rawevents').textContent||'').trim();
+  function done(ok){
+    btn.textContent = ok ? '✓ Copied!' : 'Copy failed';
+    setTimeout(function(){ btn.textContent='⎘ Copy Raw Data'; },1600);
+  }
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(txt).then(function(){done(true);},function(){fallback();});
+  } else { fallback(); }
+  function fallback(){
+    var ta=document.createElement('textarea');
+    ta.value=txt; ta.style.position='fixed'; ta.style.opacity='0';
+    document.body.appendChild(ta); ta.select();
+    var ok=false; try{ ok=document.execCommand('copy'); }catch(e){}
+    document.body.removeChild(ta); done(ok);
+  }
+});
+render();
+</script>
+</body>
+</html>
